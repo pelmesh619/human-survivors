@@ -1,6 +1,16 @@
 module Types where
 
-data Position = Position (Float, Float)
+data Vector2 a = Vector2 a a
+  deriving (Show)
+
+addVec :: Num a => Vector2 a -> Vector2 a -> Vector2 a
+addVec (Vector2 x y) (Vector2 a b) = Vector2 (x + a) (y + b)
+
+mulVec :: Num a => Vector2 a -> a -> Vector2 a
+mulVec (Vector2 x y) k = Vector2 (x * k) (y * k)
+
+type Position = Vector2 Float
+type Velocity = Vector2 Float
 
 data Player = Player
   { playerPosition :: Position
