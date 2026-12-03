@@ -1,10 +1,10 @@
 name:                human-survivors
 version:             0.1.0.0
-github:              "githubuser/human-survivors"
-license:             BSD-3-Clause
-author:              "Author name here"
-maintainer:          "example@example.com"
-copyright:           "2026 Author name here"
+github:              "pelmesh619/human-survivors"
+license:             GPL-3.0-only
+author:              "pelmeshke"
+maintainer:          "pelmenovpelmeska@gmail.com"
+copyright:           "2026 pelmeshke"
 
 extra-source-files:
 - README.md
@@ -21,6 +21,7 @@ description:         Please see the README on GitHub at <https://github.com/gith
 
 dependencies:
 - base >= 4.7 && < 5
+- gloss
 
 ghc-options:
 - -Wall
