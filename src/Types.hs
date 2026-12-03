@@ -25,4 +25,34 @@ data InputState = InputState
   , pressedDown :: Bool
   , pressedRight :: Bool
   }
+  
+data Entity = Entity
+  { entityId :: Int
+  , entityName :: Int
+  }
 
+data ComponentData
+  = TransformData Position Velocity
+  | HealthData Int
+  | NoData
+  deriving (Show)
+
+data Component = Component
+  { componentEntity :: Entity
+  , componentData :: ComponentData
+  , componentPicture :: Picture
+  , componentUpdate :: Float -> Component -> Component
+  }
+
+transformComponent :: Entity -> Position -> Velocity -> Component
+transformComponent entity pos vel = Component
+  { componentEntity = entity
+  , componentData = TransformData pos vel
+  , componentPicture = mempty
+  , componentUpdate = updateTransformComponent
+  }
+
+updateTransformComponent dt comp =
+  let TransformData pos vel = componentData comp
+      newPosition = vel `mulVec` dt `addVec` pos
+    in transformComponent (componentEntity comp) newPosition vel
