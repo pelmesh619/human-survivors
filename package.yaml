@@ -36,6 +36,10 @@ ghc-options:
 
 library:
   source-dirs: src
+  exposed-modules:
+    - Types
+    - Player
+    - Constants
 
 executables:
   human-survivors-exe:

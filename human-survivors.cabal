@@ -25,8 +25,11 @@ source-repository head
 
 library
   exposed-modules:
-      Lib
+      Types
+      Player
+      Constants
   other-modules:
+      Lib
       Paths_human_survivors
   autogen-modules:
       Paths_human_survivors
