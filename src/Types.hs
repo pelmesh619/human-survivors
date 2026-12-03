@@ -1,5 +1,7 @@
 module Types where
 
+import Graphics.Gloss
+
 data Vector2 a = Vector2 a a
   deriving (Show)
 
