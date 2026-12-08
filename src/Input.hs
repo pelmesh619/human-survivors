@@ -8,13 +8,15 @@ import VectorMath
 data InputAction = InputAction
   { inputActionMovement :: Vector2 Float
   , inputActionShoot :: Bool
+  , inputActionMouse :: (Float, Float)
   }
   deriving (Eq, Show)
 
 processInputState :: InputState -> InputAction
 processInputState inputState = InputAction
   { inputActionMovement = normalize moveVector
-  , inputActionShoot = elem (SpecialKey KeyEnter) (pressedKeys inputState)
+  , inputActionShoot = elem (MouseButton LeftButton) (pressedKeys inputState)
+  , inputActionMouse = inputStateMouse inputState
   }
   where 
     vectorIf keys f = if any (\x -> elem x keys) (pressedKeys inputState) then f else zeroVector
