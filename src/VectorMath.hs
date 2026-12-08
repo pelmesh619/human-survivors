@@ -23,3 +23,6 @@ normalize vec = vec `divVec` (lenVec vec)
 clampVec :: (Floating a, Ord a) => Vector2 a -> a -> Vector2 a
 clampVec vec k = if lenVec vec <= k then vec else normalize vec `mulVec` k
 
+vecFromAngle :: (Floating a) => a -> Vector2 a
+vecFromAngle angle = Vector2 (cos angle) (sin angle)
+
