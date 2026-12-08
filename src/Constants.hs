@@ -7,4 +7,4 @@ cameraSpeed :: Float
 cameraSpeed = 10
 
 mainCameraScale :: Float
-mainCameraScale = 2
+mainCameraScale = 1.5
