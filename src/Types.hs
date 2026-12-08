@@ -65,7 +65,7 @@ data ComponentData
   , cameraScale :: Float
   }
   | NoData
-  deriving (Show, Data, Typeable)
+  deriving (Eq, Show, Data, Typeable)
 
 data Component = Component
   { componentEntity :: Entity
@@ -73,6 +73,12 @@ data Component = Component
   , componentPicture :: Picture
   , componentUpdate :: Float -> Component -> World -> (Component, [WorldEvent])
   }
+
+instance Show Component where
+  show comp = "Component { componentEntity = " ++ show (componentEntity comp) ++ ", "  ++ show (componentData comp) ++ ", ... }"
+
+instance Eq Component where
+  (==) comp1 comp2 = componentEntity comp1 == componentEntity comp2 && componentData comp1 == componentData comp2
 
 data World = World
   { player :: Player

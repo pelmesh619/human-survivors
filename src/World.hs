@@ -34,3 +34,11 @@ findComponentByEntity world entity dataConstructor = find (hasComponentData data
 
 findComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe ComponentData
 findComponentDataByEntity w e ctor = fmap componentData $ findComponentByEntity w e ctor
+
+changeComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (Component -> Component) -> World
+changeComponentByEntity w e ctor newComp = case findComponentByEntity w e ctor of
+  (Just oldComponent) -> w { worldComponents = map (\comp -> if comp /= oldComponent then comp else newComp comp) $ worldComponents w }
+  Nothing -> w
+
+changeComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (ComponentData -> ComponentData) -> World
+changeComponentDataByEntity w e ctor newCompData =
