@@ -20,8 +20,8 @@ divVec (Vector2 x y) k = Vector2 (x / k) (y / k)
 lenVec :: Floating a => Vector2 a -> a
 lenVec (Vector2 x y) = sqrt (x^2 + y^2)
 
-normalize :: Floating a => Vector2 a -> Vector2 a
-normalize vec = vec `divVec` (lenVec vec)
+normalize :: (Floating a, Eq a) => Vector2 a -> Vector2 a
+normalize vec = if lenVec vec == 0 then vec else vec `divVec` (lenVec vec)
 
 clampVec :: (Floating a, Ord a) => Vector2 a -> a -> Vector2 a
 clampVec vec k = if lenVec vec <= k then vec else normalize vec `mulVec` k
