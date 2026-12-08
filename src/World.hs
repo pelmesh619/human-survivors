@@ -3,6 +3,7 @@
 module World where
 
 import Data.List (find)
+import Data.Containers.ListUtils (nubOrd)
 
 import Types
 import ComponentUtils
@@ -43,3 +44,16 @@ changeComponentByEntity w e ctor newComp = case findComponentByEntity w e ctor o
 changeComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (ComponentData -> ComponentData) -> World
 changeComponentDataByEntity w e ctor newCompData =
   changeComponentByEntity w e ctor (\comp -> comp { componentData = newCompData $ componentData comp })
+
+addComponents :: World -> [Component] -> World
+addComponents w [] = w { worldEntities = nubOrd (map componentEntity $ worldComponents w) }
+addComponents w (c:cs) = addComponents (w
+  { worldComponents = c : worldComponents w
+  , worldEntityCounter = max (worldEntityCounter w) (fromIntegral $ entityId $ componentEntity c)
+  }) cs
+
+addComponent :: World -> Component -> World
+addComponent w comp = addComponents w [comp]
+
+loadScene :: World -> Scene -> World
+loadScene w scene = addComponents w (sceneComponents scene)

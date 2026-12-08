@@ -90,9 +90,13 @@ data World = World
   , worldInputState :: InputState
   , activeCamera :: Entity
   , timePassed :: !Double
+  , worldEntityCounter :: Integer
   , screenResolution :: (Int, Int)
   }
 
 data WorldEvent 
   = CustomAction (World -> World)
+  | CustomActionIO (World -> IO World)
   | DestroyEntity Entity
+
+data Scene = Scene { sceneComponents :: [Component] }
