@@ -183,6 +183,11 @@ handleInput dt w = let inputAction = processInputState (worldInputState w)
   in w { player = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (player w) }
 
 
+printList :: Show a => [a] -> IO ()
+printList (a:[]) = putStrLn $ show a
+printList (a:as) = do
+  putStrLn $ show a
+  printList as
 
 updateWorld :: Float -> World -> IO World
 updateWorld _ w = do
