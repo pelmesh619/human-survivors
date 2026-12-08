@@ -2,6 +2,8 @@
 
 module World where
 
+import Data.List (find)
+
 import Types
 import ComponentUtils
 
@@ -13,12 +15,13 @@ handleWorldEvent (DestroyEntity entity) world = world
   }
 
 findTransformByEntity :: World -> Entity -> Maybe Component
-findTransformByEntity world entity = helper (worldComponents world)
-  where
-    helper [] = Nothing
-    helper (c:cs) = if (componentEntity c == entity) then helper2 c (componentData c) cs else helper cs
-    helper2 c (TransformData _ _) _ = Just c
-    helper2 _ _ cs = helper cs
+findTransformByEntity world entity = findComponentByEntity world entity TransformData
+
+findComponentsByFilter :: World -> (Component -> Bool) -> [Component]
+findComponentsByFilter world predicate = filter predicate (worldComponents world)
+
+findComponentsByEntity :: World -> Entity -> [Component]
+findComponentsByEntity world entity = findComponentsByFilter world (\comp -> componentEntity comp == entity)
 
 removeComponentByFilter :: World -> (Component -> Bool) -> World
 removeComponentByFilter world predicate = world { worldComponents = filter (not . predicate) (worldComponents world) }
@@ -27,10 +30,7 @@ removeComponentByEntity :: World -> Entity -> World
 removeComponentByEntity world entity = removeComponentByFilter world (\comp -> componentEntity comp == entity)
 
 findComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe Component
-findComponentByEntity world entity dataConstructor = helper (worldComponents world)
-  where
-    helper [] = Nothing
-    helper (c:cs) = if componentEntity c == entity && hasComponentData c dataConstructor then Just c else helper cs
+findComponentByEntity world entity dataConstructor = find (hasComponentData dataConstructor) $ findComponentsByEntity world entity
 
 findComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe ComponentData
 findComponentDataByEntity w e ctor = fmap componentData $ findComponentByEntity w e ctor
