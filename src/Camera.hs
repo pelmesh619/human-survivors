@@ -21,4 +21,8 @@ followingCameraUpdate dt comp w =
               (TransformData pos _) -> c { componentData = TransformData pos ((positionToFollow `subVec` pos) `divVec` 0.5) }
               _ -> c
             else c) (worldComponents w) } )])
-  
+
+getCameraPosition :: World -> Position
+getCameraPosition world = 
+  let Just (TransformData position _) = findComponentDataByEntity world (activeCamera world) TransformData
+    in position

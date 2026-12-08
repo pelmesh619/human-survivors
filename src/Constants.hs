@@ -6,5 +6,5 @@ playerSpeed = 200
 cameraSpeed :: Float
 cameraSpeed = 10
 
-cameraScale :: Float
-cameraScale = 2
+mainCameraScale :: Float
+mainCameraScale = 2

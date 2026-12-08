@@ -29,12 +29,6 @@ renderComponent entity = Component
   , componentUpdate = updateRenderComponent
   }
 
-getCameraPosition :: World -> Position
-getCameraPosition world = 
-  let Just camera = findTransformByEntity world (activeCamera world)
-      (TransformData position _) = componentData camera
-    in position
-
 updateRenderComponent dt comp w = 
   let HealthData counter = componentData comp
       Just transform = findTransformByEntity w (componentEntity comp)
@@ -139,7 +133,7 @@ render fpsRef w = do
       realFpsPic = translate (-280) 210 $ scale 0.2 0.2 $ color green $ text ("Render FPS: " ++ currentFps)
 
   return $ (mconcat $ 
-      map (scale cameraScale cameraScale . translate (-cx) (-cy)) 
+      map (scale mainCameraScale mainCameraScale . translate (-cx) (-cy)) 
       ([playerPic, targetPic] ++ map componentPicture (worldComponents w))
       )
     <> worldScorePic
