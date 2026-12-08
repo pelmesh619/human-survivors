@@ -44,7 +44,7 @@ updateRenderComponent dt comp w =
     helper (TransformData (Vector2 x y) _) counter = (Component
       { componentEntity = componentEntity comp
       , componentData = HealthData (counter + dt)
-      , componentPicture = translate x y $ color (greyN (sin counter)) $ circleSolid 20
+      , componentPicture = translate x y $ color (greyN (sin counter)) $ circleSolid 10
       , componentUpdate = updateRenderComponent
       }, [])
     helper _ _ = (comp, [])
