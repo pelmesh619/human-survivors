@@ -115,12 +115,10 @@ render fpsRef w = do
   
   currentFps <- if elapsed >= 1.0
     then do
-      -- Прошла 1 секунда: фиксируем FPS и сбрасываем таймер
       let realFps = roundToStr 2 (fromIntegral newFrames / elapsed)
       writeIORef fpsRef (RenderFPS 0 now realFps)
       return realFps
     else do
-      -- Секунда еще не прошла: просто прибавляем кадр
       writeIORef fpsRef (fpsData { rFrames = newFrames })
       return (rCurrent fpsData)
 
@@ -130,7 +128,8 @@ render fpsRef w = do
       playerPic = translate px py $ color cyan $ circleSolid 20
       targetPic = translate (targetX w) 150 $ color rose $ rectangleSolid 60 20
       worldScorePic = translate (-280) 250 $ scale 0.2 0.2 $ color white $ text ("worldScore: " ++ show (worldScore w))
-      realFpsPic = translate (-280) 210 $ scale 0.2 0.2 $ color green $ text ("Render FPS: " ++ currentFps)
+      realFpsPic = translate (-280) 210 $ scale 0.2 0.2 $ color green $ text ("FPS: " ++ currentFps)
+      objectCounter = translate (-280) 170 $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
 
   return $ (mconcat $ 
       map (scale mainCameraScale mainCameraScale . translate (-cx) (-cy)) 
@@ -138,6 +137,7 @@ render fpsRef w = do
       )
     <> worldScorePic
     <> realFpsPic
+    <> objectCounter
 
 
 handleEvent :: Event -> World -> IO World
