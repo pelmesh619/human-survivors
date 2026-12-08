@@ -1,3 +1,5 @@
+{-# LANGUAGE FlexibleContexts #-}
+
 module World where
 
 import Types
@@ -23,3 +25,12 @@ removeTransformByEntity world entity = helper (worldComponents world) []
   where
     helper [] _ = world
     helper (c:cs) acc = if (componentEntity c == entity) then world { worldComponents = acc ++ cs } else helper cs (c : acc)
+
+findComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe Component
+findComponentByEntity world entity dataConstructor = helper (worldComponents world)
+  where
+    helper [] = Nothing
+    helper (c:cs) = if componentEntity c == entity && hasComponentData c dataConstructor then Just c else helper cs
+
+findComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe ComponentData
+findComponentDataByEntity w e ctor = fmap componentData $ findComponentByEntity w e ctor
