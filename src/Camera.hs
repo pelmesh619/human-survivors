@@ -12,15 +12,12 @@ followingCameraComponent camera toFollow = Component
   , componentUpdate = followingCameraUpdate
   }
 
-followingCameraUpdate dt comp w =
+followingCameraUpdate dt comp world =
   let EntityData toFollow = componentData comp
-      Just toFollowComponent = findTransformByEntity w toFollow
-      TransformData positionToFollow _ = componentData toFollowComponent
-    in (comp, [CustomAction (\w -> w { worldComponents = map (\c -> 
-            if componentEntity c == componentEntity comp then case componentData c of
-              (TransformData pos _) -> c { componentData = TransformData pos ((positionToFollow `subVec` pos) `divVec` 0.5) }
-              _ -> c
-            else c) (worldComponents w) } )])
+      Just (TransformData positionToFollow _) = findComponentDataByEntity world toFollow TransformData
+    in (comp, [CustomAction (\w -> changeComponentDataByEntity w (componentEntity comp) TransformData 
+      (\(TransformData pos _) -> TransformData pos ((positionToFollow `subVec` pos) `divVec` 0.5)))
+    ])
 
 getCameraPosition :: World -> Position
 getCameraPosition world = 
