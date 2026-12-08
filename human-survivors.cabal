@@ -28,6 +28,12 @@ library
       Types
       Player
       Constants
+      ComponentUtils
+      Camera
+      Render
+      Transform
+      VectorMath
+      World
   other-modules:
       Lib
       Paths_human_survivors
