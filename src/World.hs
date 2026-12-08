@@ -42,3 +42,4 @@ changeComponentByEntity w e ctor newComp = case findComponentByEntity w e ctor o
 
 changeComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (ComponentData -> ComponentData) -> World
 changeComponentDataByEntity w e ctor newCompData =
+  changeComponentByEntity w e ctor (\comp -> comp { componentData = newCompData $ componentData comp })
