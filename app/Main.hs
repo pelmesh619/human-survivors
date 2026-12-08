@@ -13,6 +13,7 @@ import System.Random (randomIO, randomRIO)
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Game
 
+import Input
 import Types
 import Player
 import Constants
@@ -82,7 +83,7 @@ initialWorld = World
   , targetX   = 0
   , targetDir = 150
   , worldScore     = 0
-  , worldInputState = InputState False False False False
+  , worldInputState = InputState [] (0, 0)
   , activeCamera = Entity 2 "Camera"
   , timePassed = 0
   }
@@ -156,25 +157,21 @@ updateLimitedTimeComponent dt comp w =
 
 
 handleEvent :: Event -> World -> IO World
-handleEvent (EventKey (SpecialKey KeyLeft)  Down _ _) w = return $ w { worldInputState = (worldInputState w) { pressedLeft = True } }
-handleEvent (EventKey (SpecialKey KeyRight) Down _ _) w = return $ w { worldInputState = (worldInputState w) { pressedRight = True } }
-handleEvent (EventKey (SpecialKey KeyUp)    Down _ _) w = return $ w { worldInputState = (worldInputState w) { pressedUp = True } }
-handleEvent (EventKey (SpecialKey KeyDown)  Down _ _) w = return $ w { worldInputState = (worldInputState w) { pressedDown = True } }
-handleEvent (EventKey (SpecialKey KeyLeft)  Up _ _) w = return $ w { worldInputState = (worldInputState w) { pressedLeft = False } }
-handleEvent (EventKey (SpecialKey KeyRight) Up _ _) w = return $ w { worldInputState = (worldInputState w) { pressedRight = False } }
-handleEvent (EventKey (SpecialKey KeyUp)    Up _ _) w = return $ w { worldInputState = (worldInputState w) { pressedUp = False } }
-handleEvent (EventKey (SpecialKey KeyDown)  Up _ _) w = return $ w { worldInputState = (worldInputState w) { pressedDown = False } }
+handleEvent (EventKey key Down _ _) w =
+  let wis = worldInputState w 
+  in return $ w { worldInputState = wis { pressedKeys = if elem key (pressedKeys wis) then pressedKeys wis else key : (pressedKeys wis) } }
+handleEvent (EventKey key Up _ _) w =
+  let wis = worldInputState w 
+  in return $ w { worldInputState = wis { pressedKeys = filter (\k -> k /= key) (pressedKeys wis) } }
+handleEvent (EventMotion mouse) w =
+  let wis = worldInputState w 
+  in return $ w { worldInputState = wis { inputStateMouse = mouse } }
+handleEvent (EventResize resolution) w = return $ w { screenResolution = resolution }
 handleEvent _ w = return $ w
 
-handleInput dt w = w { player = move (player w) }
-  where
-    input = worldInputState w
-    applyIf cond f = if cond input then f else id
+handleInput dt w = let inputAction = processInputState (worldInputState w)
+  in w { player = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (player w) }
 
-    move = applyIf pressedLeft  (movePlayer (Vector2 (-playerSpeed * dt) 0))
-         . applyIf pressedRight (movePlayer (Vector2 (playerSpeed * dt) 0))
-         . applyIf pressedUp    (movePlayer (Vector2 0 (playerSpeed * dt)))
-         . applyIf pressedDown  (movePlayer (Vector2 0 (-playerSpeed * dt)))
 
 
 updateWorld :: Float -> World -> IO World

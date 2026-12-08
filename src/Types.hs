@@ -5,6 +5,7 @@ module Types where
 import Data.Data
 
 import Graphics.Gloss
+import Graphics.Gloss.Interface.IO.Interact
 
 data Vector2 a = Vector2 a a
   deriving (Eq, Show, Data, Typeable, Ord)
@@ -18,11 +19,10 @@ data Player = Player
   }
 
 data InputState = InputState
-  { pressedUp :: Bool
-  , pressedLeft :: Bool
-  , pressedDown :: Bool
-  , pressedRight :: Bool
+  { pressedKeys :: [Key]
+  , inputStateMouse :: (Float, Float)
   }
+  deriving (Eq, Show)
   
 data Entity = Entity
   { entityId :: Int
