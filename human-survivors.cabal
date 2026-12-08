@@ -25,6 +25,7 @@ source-repository head
 
 library
   exposed-modules:
+      Input
       Types
       Player
       Constants
@@ -35,7 +36,6 @@ library
       VectorMath
       World
   other-modules:
-      Input
       Paths_human_survivors
   autogen-modules:
       Paths_human_survivors
