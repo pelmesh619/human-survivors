@@ -2,12 +2,12 @@
 
 module Types where
 
-import Data.Data (Data, Typeable)
+import Data.Data
 
 import Graphics.Gloss
 
 data Vector2 a = Vector2 a a
-  deriving (Show, Data, Typeable)
+  deriving (Eq, Show, Data, Typeable, Ord)
 
 type Position = Vector2 Float
 type Velocity = Vector2 Float
@@ -30,6 +30,27 @@ data Entity = Entity
   }
   deriving (Eq, Show, Ord, Data, Typeable)
 
+newtype LayerFilter = LayerFilter { runLayerFilter :: String -> Bool }
+  deriving (Typeable)
+
+instance Show LayerFilter where
+  show _ = "<LayerFilter>"
+
+instance Eq LayerFilter where
+  (==) _ _ = False
+
+layerFilterConstr :: Constr
+layerFilterConstr = mkConstr layerFilterDataType "LayerFilter" [] Prefix
+
+layerFilterDataType :: DataType
+layerFilterDataType = mkDataType "Types.LayerFilter" [layerFilterConstr]
+
+instance Data LayerFilter where
+  gfoldl _ z f = z f
+  gunfold _ _ _ = error "gunfold: cannot construct LayerFilter from Data"
+  toConstr _ = layerFilterConstr
+  dataTypeOf _ = layerFilterDataType
+
 data ComponentData
   = TransformData Position Velocity
   | HealthData Float
@@ -38,6 +59,10 @@ data ComponentData
   { renderLayer :: String
   , renderZ :: Int
   , renderAsInterface :: Bool
+  }
+  | CameraData
+  { cameraLayerFilter :: LayerFilter
+  , cameraScale :: Float
   }
   | NoData
   deriving (Show, Data, Typeable)
