@@ -20,11 +20,11 @@ findTransformByEntity world entity = helper (worldComponents world)
     helper2 c (TransformData _ _) _ = Just c
     helper2 _ _ cs = helper cs
 
-removeTransformByEntity :: World -> Entity -> World
-removeTransformByEntity world entity = helper (worldComponents world) []
-  where
-    helper [] _ = world
-    helper (c:cs) acc = if (componentEntity c == entity) then world { worldComponents = acc ++ cs } else helper cs (c : acc)
+removeComponentByFilter :: World -> (Component -> Bool) -> World
+removeComponentByFilter world predicate = world { worldComponents = filter (not . predicate) (worldComponents world) }
+
+removeComponentByEntity :: World -> Entity -> World
+removeComponentByEntity world entity = removeComponentByFilter world (\comp -> componentEntity comp == entity)
 
 findComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe Component
 findComponentByEntity world entity dataConstructor = helper (worldComponents world)
