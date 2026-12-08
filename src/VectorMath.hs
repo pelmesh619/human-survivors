@@ -2,6 +2,9 @@ module VectorMath where
 
 import Types
 
+zeroVector :: Num a => Vector2 a
+zeroVector = Vector2 0 0
+
 addVec :: Num a => Vector2 a -> Vector2 a -> Vector2 a
 addVec (Vector2 x y) (Vector2 a b) = Vector2 (x + a) (y + b)
 
