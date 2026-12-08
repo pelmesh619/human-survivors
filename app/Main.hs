@@ -80,6 +80,7 @@ initialWorld = World
     , followingCameraComponent cameraEntity (Entity 3 "Player")
     , playerTransformComponent (Entity 3 "Player") (Vector2 0 0) (Vector2 0 0)
     , gridRenderComponent (Entity 4 "Grid")
+    , pistolComponent (Entity 3 "Player") 0
     ]
     -- ++ (mconcat $ map (\x -> [renderComponent (Entity x "Circle"), transformComponent (Entity x "Circle") (Vector2 (((fromIntegral x) `mod'` 10.0) * 50) ((fromIntegral (x `div` 10) * 50))) (Vector2 0 0)]) [6..400])
     -- ++ [fpsCounterRenderComponent (Entity 5 "FPS Counter") 1 0]
@@ -162,8 +163,37 @@ limitedTimeComponent entity timer = Component
       }
 
 updateLimitedTimeComponent dt comp w =
-  let Just (HealthData timer) = findComponentDataByEntity w (componentEntity comp) HealthData
+  let HealthData timer = componentData comp
   in ( limitedTimeComponent (componentEntity comp) (timer - dt), if timer > 0 then [] else [DestroyEntity (componentEntity comp)] )
+
+pistolComponent :: Entity -> Float -> Component
+pistolComponent entity timer = Component
+      { componentEntity = entity
+      , componentData = HealthData timer
+      , componentPicture = mempty
+      , componentUpdate = updatePistolTimeComponent
+      }
+
+updatePistolTimeComponent dt comp w =
+  let HealthData timer = componentData comp
+      isShot = inputActionShoot $ processInputState $ worldInputState w
+  in 
+    (pistolComponent (componentEntity comp) (if timer > 0 then timer - dt else if isShot then 1 else 0)
+    , if timer <= 0 && isShot then 
+      [ CustomActionIO
+          (\w -> do
+            angle <- randomRIO (0.0, 2 * pi :: Float)
+            let bulletEntityName = Entity (worldScore w + 100) "Bullet"
+                shootVector = (uncurry Vector2) (inputActionMouse $ processInputState $ worldInputState w)
+                      `addVec` getCameraPosition w `subVec` (playerPosition $ player w)
+
+            return $ addComponents w 
+              [ transformComponent bulletEntityName (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
+              , limitedTimeComponent bulletEntityName 3
+              , renderComponent bulletEntityName
+              ])
+      ] else []
+    )
 
 
 handleEvent :: Event -> World -> IO World
@@ -205,18 +235,11 @@ updateWorld _ w = do
       hit = abs (px - clampedX) < 40 && abs (py - 150) < 20
       newWorldScore = if hit then worldScore w + 1 else worldScore newW
       newPlayerPosition = if hit then (Vector2 0 (-150)) else (Vector2 px py)
-      bulletEntityName = Entity (newWorldScore + 100) "Bullet"
 
-  angle <- randomRIO (0.0, 2 * pi :: Float)
-
-  let newWw = if not hit then newW
-        else newW { worldComponents = worldComponents newW ++ 
-          [transformComponent bulletEntityName (Vector2 0 0) (vecFromAngle angle `mulVec` 400), limitedTimeComponent bulletEntityName 5, renderComponent bulletEntityName] 
-        }
-      (newComponents, events) = unzip $ (
-          map (\comp -> (componentUpdate comp) dt comp newWw)
-        ) (worldComponents newWw)
-      newW' = newWw { targetX = clampedX
+  let (newComponents, events) = unzip $ (
+          map (\comp -> (componentUpdate comp) dt comp newW)
+        ) (worldComponents newW)
+      newW' = newW { targetX = clampedX
         , targetDir = nextDir
         , worldScore = newWorldScore
         , player = p { playerPosition = newPlayerPosition }
