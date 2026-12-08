@@ -1,6 +1,7 @@
 module World where
 
 import Types
+import ComponentUtils
 
 handleWorldEvent :: WorldEvent -> World -> World
 handleWorldEvent (CustomAction func) world = func world
