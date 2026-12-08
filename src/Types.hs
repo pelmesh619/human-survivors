@@ -1,15 +1,11 @@
 module Types where
 
+import Data.Data
+
 import Graphics.Gloss
 
 data Vector2 a = Vector2 a a
   deriving (Show)
-
-addVec :: Num a => Vector2 a -> Vector2 a -> Vector2 a
-addVec (Vector2 x y) (Vector2 a b) = Vector2 (x + a) (y + b)
-
-mulVec :: Num a => Vector2 a -> a -> Vector2 a
-mulVec (Vector2 x y) k = Vector2 (x * k) (y * k)
 
 type Position = Vector2 Float
 type Velocity = Vector2 Float
@@ -28,31 +24,41 @@ data InputState = InputState
   
 data Entity = Entity
   { entityId :: Int
-  , entityName :: Int
+  , entityName :: String
   }
+  deriving (Eq, Show, Ord)
 
 data ComponentData
   = TransformData Position Velocity
-  | HealthData Int
+  | HealthData Float
+  | EntityData Entity
+  | RenderData
+  { renderLayer :: String
+  , renderZ :: Int
+  , renderAsInterface :: Bool
+  }
   | NoData
-  deriving (Show)
+  deriving (Show, Data, Typeable)
 
 data Component = Component
   { componentEntity :: Entity
   , componentData :: ComponentData
   , componentPicture :: Picture
-  , componentUpdate :: Float -> Component -> Component
+  , componentUpdate :: Float -> Component -> World -> (Component, [WorldEvent])
   }
 
-transformComponent :: Entity -> Position -> Velocity -> Component
-transformComponent entity pos vel = Component
-  { componentEntity = entity
-  , componentData = TransformData pos vel
-  , componentPicture = mempty
-  , componentUpdate = updateTransformComponent
+data World = World
+  { player :: Player
+  , worldEntities :: [Entity]
+  , worldComponents :: [Component]
+  , targetX   :: Float
+  , targetDir :: Float
+  , worldScore     :: Int
+  , worldInputState :: InputState
+  , activeCamera :: Entity
+  , timePassed :: !Double
   }
 
-updateTransformComponent dt comp =
-  let TransformData pos vel = componentData comp
-      newPosition = vel `mulVec` dt `addVec` pos
-    in transformComponent (componentEntity comp) newPosition vel
+data WorldEvent 
+  = CustomAction (World -> World)
+  | DestroyEntity Entity
