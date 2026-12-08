@@ -1,11 +1,13 @@
+{-# LANGUAGE DeriveDataTypeable #-}
+
 module Types where
 
-import Data.Data
+import Data.Data (Data, Typeable)
 
 import Graphics.Gloss
 
 data Vector2 a = Vector2 a a
-  deriving (Show)
+  deriving (Show, Data, Typeable)
 
 type Position = Vector2 Float
 type Velocity = Vector2 Float
@@ -26,7 +28,7 @@ data Entity = Entity
   { entityId :: Int
   , entityName :: String
   }
-  deriving (Eq, Show, Ord)
+  deriving (Eq, Show, Ord, Data, Typeable)
 
 data ComponentData
   = TransformData Position Velocity
