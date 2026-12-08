@@ -25,6 +25,9 @@ import VectorMath
 cameraEntity :: Entity
 cameraEntity = Entity 2 "Camera"
 
+resolution :: (Int, Int)
+resolution = (1280, 720)
+
 renderComponent :: Entity -> Component
 renderComponent entity = Component
   { componentEntity = entity
@@ -86,6 +89,7 @@ initialWorld = World
   , worldInputState = InputState [] (0, 0)
   , activeCamera = Entity 2 "Camera"
   , timePassed = 0
+  , screenResolution = resolution
   }
 
 data RenderFPS = RenderFPS
@@ -132,8 +136,13 @@ render fpsRef w = do
       playerPic = translate px py $ color cyan $ circleSolid 20
       targetPic = translate (targetX w) 150 $ color rose $ rectangleSolid 60 20
       worldScorePic = translate (-280) 250 $ scale 0.2 0.2 $ color white $ text ("worldScore: " ++ show (worldScore w))
-      realFpsPic = translate (-280) 210 $ scale 0.2 0.2 $ color green $ text ("FPS: " ++ currentFps)
-      objectCounter = translate (-280) 170 $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
+      (screenX, screenY) = screenResolution w
+      topLeftCornerX = fromIntegral (-(screenX `div` 2) + 30)
+      topLeftCornerY = fromIntegral ((screenY `div` 2) - 40)
+
+      realFpsPic = translate topLeftCornerX topLeftCornerY $ scale 0.2 0.2 $ color green $ text ("FPS: " ++ currentFps)
+      objectCounter = translate topLeftCornerX (topLeftCornerY - 40) $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
+      screenText = translate topLeftCornerX (topLeftCornerY - 80) $ scale 0.2 0.2 $ color green $ text ("Screen: " ++ show screenX ++ "x" ++ show screenY)
 
   return $ (mconcat $ 
       map (scale mainCameraScale mainCameraScale . translate (-cx) (-cy)) 
@@ -142,6 +151,7 @@ render fpsRef w = do
     <> worldScorePic
     <> realFpsPic
     <> objectCounter
+    <> screenText
 
 limitedTimeComponent :: Entity -> Float -> Component
 limitedTimeComponent entity timer = Component
@@ -216,9 +226,9 @@ main = do
   fpsRef <- newIORef (RenderFPS 0 startTime "0")
   
   playIO
-    (InWindow "Haskell 2D Starter" (640, 600) (100, 100))
+    (InWindow "Haskell 2D Starter" resolution (100, 100))
     (makeColor 0.0 0.05 0.2 1)
-    10000
+    1000
     initialWorld { timePassed = startTime }
     (render fpsRef)
     handleEvent

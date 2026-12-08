@@ -90,6 +90,7 @@ data World = World
   , worldInputState :: InputState
   , activeCamera :: Entity
   , timePassed :: !Double
+  , screenResolution :: (Int, Int)
   }
 
 data WorldEvent 
