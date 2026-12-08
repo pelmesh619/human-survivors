@@ -8,6 +8,8 @@ import Text.Printf
 
 import GHC.Clock (getMonotonicTime)
 
+import System.Random (randomIO, randomRIO)
+
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Game
 
@@ -17,6 +19,7 @@ import Constants
 import Camera
 import Transform
 import World
+import VectorMath
 
 cameraEntity :: Entity
 cameraEntity = Entity 2 "Camera"
@@ -65,11 +68,11 @@ gridRenderComponent entity = Component
 initialWorld :: World
 initialWorld = World
   { player = Player { playerPosition = Vector2 0 0, score = 0 }
-  , worldEntities = [Entity 1 "Circle", cameraEntity, Entity 3 "Player"]
+  , worldEntities = [cameraEntity, Entity 3 "Player"]
   , worldComponents = 
-    [ renderComponent (Entity 1 "Circle")
-    , transformComponent (Entity 1 "Circle") (Vector2 0 0) (Vector2 0 0)
-    , transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
+    [ -- renderComponent (Entity 1 "Circle")
+    -- , transformComponent (Entity 1 "Circle") (Vector2 0 0) (Vector2 0 0)
+    transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
     , followingCameraComponent cameraEntity (Entity 3 "Player")
     , playerTransformComponent (Entity 3 "Player") (Vector2 0 0) (Vector2 0 0)
     , gridRenderComponent (Entity 4 "Grid")
@@ -139,6 +142,18 @@ render fpsRef w = do
     <> realFpsPic
     <> objectCounter
 
+limitedTimeComponent :: Entity -> Float -> Component
+limitedTimeComponent entity timer = Component
+      { componentEntity = entity
+      , componentData = HealthData timer
+      , componentPicture = mempty
+      , componentUpdate = updateLimitedTimeComponent
+      }
+
+updateLimitedTimeComponent dt comp w =
+  let Just (HealthData timer) = findComponentDataByEntity w (componentEntity comp) HealthData
+  in ( limitedTimeComponent (componentEntity comp) (timer - dt), if timer > 0 then [] else [DestroyEntity (componentEntity comp)] )
+
 
 handleEvent :: Event -> World -> IO World
 handleEvent (EventKey (SpecialKey KeyLeft)  Down _ _) w = return $ w { worldInputState = (worldInputState w) { pressedLeft = True } }
@@ -178,10 +193,18 @@ updateWorld _ w = do
       hit = abs (px - clampedX) < 40 && abs (py - 150) < 20
       newWorldScore = if hit then worldScore w + 1 else worldScore newW
       newPlayerPosition = if hit then (Vector2 0 (-150)) else (Vector2 px py)
+      bulletEntityName = Entity (newWorldScore + 100) "Bullet"
+
+  angle <- randomRIO (0.0, 2 * pi :: Float)
+
+  let newWw = if not hit then newW
+        else newW { worldComponents = worldComponents newW ++ 
+          [transformComponent bulletEntityName (Vector2 0 0) (vecFromAngle angle `mulVec` 400), limitedTimeComponent bulletEntityName 5, renderComponent bulletEntityName] 
+        }
       (newComponents, events) = unzip $ (
-          map (\comp -> (componentUpdate comp) dt comp newW)
-        ) (worldComponents w)
-      newW' = newW { targetX = clampedX
+          map (\comp -> (componentUpdate comp) dt comp newWw)
+        ) (worldComponents newWw)
+      newW' = newWw { targetX = clampedX
         , targetDir = nextDir
         , worldScore = newWorldScore
         , player = p { playerPosition = newPlayerPosition }
