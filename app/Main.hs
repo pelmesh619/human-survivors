@@ -223,7 +223,11 @@ updateWorld _ w = do
         , worldComponents = newComponents
         , timePassed = now
         }
-  return $ foldr (\x acc -> handleWorldEvent x acc) newW' (mconcat events)
+  handleWorldEvents (return $ newW') (mconcat events)
+
+handleWorldEvents :: IO World -> [WorldEvent] -> IO World
+handleWorldEvents w [] = w
+handleWorldEvents w (event:events) = handleWorldEvents (w >>= (handleWorldEvent event)) events
 
 main :: IO ()
 main = do

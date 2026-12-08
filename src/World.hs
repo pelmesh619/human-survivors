@@ -8,9 +8,10 @@ import Data.Containers.ListUtils (nubOrd)
 import Types
 import ComponentUtils
 
-handleWorldEvent :: WorldEvent -> World -> World
-handleWorldEvent (CustomAction func) world = func world
-handleWorldEvent (DestroyEntity entity) world = world
+handleWorldEvent :: WorldEvent -> World -> IO World
+handleWorldEvent (CustomAction func) world = return $ func world
+handleWorldEvent (CustomActionIO func) world = func world
+handleWorldEvent (DestroyEntity entity) world = return $ world
   { worldEntities = filter (\x -> x /= entity) (worldEntities world)
   , worldComponents = filter (\x -> (componentEntity x) /= entity) (worldComponents world)
   }
