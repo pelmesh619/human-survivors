@@ -145,10 +145,18 @@ render fpsRef w = do
       objectCounter = translate topLeftCornerX (topLeftCornerY - 40) $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
       screenText = translate topLeftCornerX (topLeftCornerY - 80) $ scale 0.2 0.2 $ color green $ text ("Screen: " ++ show screenX ++ "x" ++ show screenY)
 
+  -- putStrLn $ show $ processInputState (worldInputState w)
+
+  let (interfacePicture, gameObjectsPicture) = 
+        partition (\Component { componentData = (RenderData _ _ interface) } -> interface) $ 
+        sortOn (\Component { componentData = (RenderData _ z _) } -> z)
+        (findComponentsByComponentData w RenderData)
+
   return $ (mconcat $ 
       map (scale mainCameraScale mainCameraScale . translate (-cx) (-cy)) 
-      ([playerPic, targetPic] ++ map componentPicture (worldComponents w))
+      ([targetPic] ++ (map componentPicture $ gameObjectsPicture))
       )
+    <> (mconcat $ map componentPicture $ interfacePicture)
     <> worldScorePic
     <> realFpsPic
     <> objectCounter
