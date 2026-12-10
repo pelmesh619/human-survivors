@@ -17,6 +17,7 @@ import Graphics.Gloss.Interface.IO.Game
 import Input
 import Types
 import Player
+import Render
 import Constants
 import Camera
 import Transform
@@ -90,6 +91,31 @@ data RenderFPS = RenderFPS
   , rCurrent  :: !String
   }
 
+displayDebugRenderComponent :: Entity -> Component
+displayDebugRenderComponent entity = Component
+  { componentEntity = entity
+  , componentData = RenderData "Debug Menu" 9999 True
+  , componentPicture = mempty
+  , componentUpdate =
+    (\_ comp w -> 
+      let picture = if not $ debugMenu w then mempty else
+            let topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
+                (screenX, screenY) = screenResolution w
+                lines = 
+                  [ "FPS: " ++ "4"
+                  , "Components: " ++ (show $ length (worldComponents w))
+                  , "Screen: " ++ show screenX ++ "x" ++ show screenY
+                  , "TPS: " ++ (fpsDisplay w)
+                  ]
+            in mconcat $ map (
+                \(i, line) ->
+                  translateByVector (topLeftCorner `addVec` ((Vector2 0 (-40)) `mulVec` i)) $ 
+                  scale 0.2 0.2 $ color green $ text line
+              )
+              (zip [0..] lines)
+      in (comp { componentPicture = picture }, []))
+  }
+
 render :: IORef RenderFPS -> World -> IO Picture
 render fpsRef w = do
   now <- getMonotonicTime
@@ -115,12 +141,6 @@ render fpsRef w = do
       topLeftCornerX = fromIntegral (-(screenX `div` 2) + 30)
       topLeftCornerY = fromIntegral ((screenY `div` 2) - 40)
 
-      realFpsPic = translate topLeftCornerX topLeftCornerY $ scale 0.2 0.2 $ color green $ text ("FPS: " ++ currentFps)
-      objectCounter = translate topLeftCornerX (topLeftCornerY - 40) $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
-      screenText = translate topLeftCornerX (topLeftCornerY - 80) $ scale 0.2 0.2 $ color green $ text ("Screen: " ++ show screenX ++ "x" ++ show screenY)
-      tpsText = translate topLeftCornerX (topLeftCornerY - 120) $ scale 0.2 0.2 $ color green $ text ("TPS: " ++ (fpsDisplay w))
-      debugMenuDisplay = if not $ debugMenu w then [] else [realFpsPic, objectCounter, screenText, tpsText]
-
   -- putStrLn $ show $ processInputState (worldInputState w)
 
   let (interfacePicture, gameObjectsPicture) = 
@@ -134,7 +154,6 @@ render fpsRef w = do
       )
     <> (mconcat $ map componentPicture $ interfacePicture)
     <> worldScorePic
-    <> mconcat debugMenuDisplay
 
 limitedTimeComponent :: Entity -> Float -> Component
 limitedTimeComponent entity timer = Component
@@ -227,7 +246,7 @@ updateWorld _ w = do
     else do
       let !elapsed = now - fpsLastTime w
           (frames', lastTime', display') =
-            if elapsed >= 1.0
+            if elapsed >= fpsDisplayRefreshRate
               then (0, now, roundToStr 2 (fromIntegral (fpsFrames w) / elapsed))
               else (fpsFrames w, fpsLastTime w, fpsDisplay w)
 
@@ -313,6 +332,7 @@ main = do
         , gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0
         , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
+        , displayDebugRenderComponent (Entity (-1) "Debug Menu")
         ]
         (Entity 2 "Camera")
         resolution
