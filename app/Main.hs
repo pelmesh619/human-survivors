@@ -53,8 +53,8 @@ playerTransformComponent entity pos vel = Component
 gridRenderComponent :: Entity -> Component
 gridRenderComponent entity = Component
   { componentEntity = entity
-  , componentData = RenderData "Background" (-3) False
-  , componentPicture = let transparentWhite = makeColor 0.2 0.2 0.2 1
+  , componentData = RenderData "Background" (-5) False
+  , componentPicture = let transparentWhite = makeColor 0.5 0.5 0.5 1
       in mconcat $ map (color transparentWhite) (
         (map (\x -> line [(x, -500), (x, 500)]) [-500, -480 .. 500]) ++ 
         (map (\y -> line [(-500, y), (500, y)]) [-500, -480 .. 500])
@@ -323,7 +323,7 @@ main = do
 
   playIO
     (InWindow "Haskell 2D Starter" resolution (100, 100))
-    (makeColor 0.0 0.05 0.2 1)
+    (makeColor 0.25 0.25 0.25 1)
     (lockFpsRef initialWorld)
     (lockFpsRef2 initialWorld)
     initialWorld { timePassed = startTime }
