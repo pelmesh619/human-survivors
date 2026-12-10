@@ -1,9 +1,14 @@
 module Render where
 
+import Data.Fixed (mod')
+import Data.IORef (IORef, newIORef, readIORef, writeIORef)
+
 import Graphics.Gloss
 
 import Types
+import World
 import VectorMath
+import StringUtils
 
 screenTopLeftCorner :: World -> Vector2 Float
 screenTopLeftCorner w =
@@ -23,3 +28,81 @@ screenBottomRightCorner = negVec . screenTopLeftCorner
 
 translateByVector :: Vector2 Float -> Picture -> Picture
 translateByVector (Vector2 x y) = translate x y
+
+
+circleRenderComponent :: Entity -> (World -> Color) -> Float -> Component
+circleRenderComponent entity colorFunc radius = Component
+  { componentEntity = entity
+  , componentData = RenderData "Object" 0 False
+  , componentPicture = NoPicture
+  , componentUpdate = \dt comp w ->
+    let Just (TransformData (Vector2 x y) _) = findTransformDataByEntity w (componentEntity comp)
+    in (comp { componentPicture = StaticPicture $ translate x y $ color (colorFunc w) $ circleSolid radius }, [])
+  }
+
+gridRenderComponent :: Entity -> Component
+gridRenderComponent entity = Component
+  { componentEntity = entity
+  , componentData = RenderData "Background" (-5) False
+  , componentPicture = StaticPicture $ let transparentWhite = makeColor 0.5 0.5 0.5 1
+      in mconcat $ map (color transparentWhite) (
+        (map (\x -> line [(x, -500), (x, 500)]) [-500, -480 .. 500]) ++ 
+        (map (\y -> line [(-500, y), (500, y)]) [-500, -480 .. 500])
+      )
+  , componentUpdate = \_ comp _ -> (comp, [])
+  }
+
+tpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Component
+tpsCounterRenderComponent entity fps dt rate setTime = Component
+  { componentEntity = entity
+  , componentData = RenderData "Interface" 5 True
+  , componentPicture = StaticPicture $ translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("Real TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
+  , componentUpdate = \newDt comp w ->
+    let time = timePassed w - timePassed w `mod'` rate 
+        (effFps, effDt) = if time /= setTime then (roundToStr 2 (1.0 / (if newDt == 0 then 1.0 else newDt)), newDt) else (fps, dt)
+    in ( tpsCounterRenderComponent (componentEntity comp) effFps effDt rate time
+      , []
+      )
+  }
+
+displayDebugRenderComponent :: Entity -> Component
+displayDebugRenderComponent entity = Component
+  { componentEntity = entity
+  , componentData = RenderData "Debug Menu" 9999 True
+  , componentPicture = NoPicture
+  , componentUpdate =
+    (\_ comp w -> 
+      let picture = if not $ debugMenu w then NoPicture else DynamicPicture (\fpsRef _ -> do
+            fpsData <- readIORef fpsRef
+            let fps = rCurrent fpsData
+                topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
+                (screenX, screenY) = screenResolution w
+                lines = 
+                  [ "FPS: " ++ fps
+                  , "Components: " ++ (show $ length (worldComponents w))
+                  , "Screen: " ++ show screenX ++ "x" ++ show screenY
+                  , "TPS: " ++ (fpsDisplay w)
+                  ]
+                entityLines = map (
+                  \(i, ent) -> "  " ++ show i ++ ". Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
+                    ++ ", " ++ show (countComponentsByEntity w ent) ++ "c"
+                  ) (zip [0..] (worldEntities w))
+                
+                picture = mconcat $ map (
+                    \(i, line) ->
+                      translateByVector (topLeftCorner `addVec` ((Vector2 0 (-40)) `mulVec` i)) $ 
+                      scale 0.2 0.2 $ color green $ text line
+                  ) (zip [0..] lines)
+                  ++ map (
+                    \(i, line) ->
+                      translateByVector (topLeftCorner `addVec` (Vector2 0 (-160)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
+                      scale 0.1 0.1 $ color green $ text line
+                  ) (zip [0..] entityLines)
+            
+            return picture
+            )
+      in (comp { componentPicture = picture }, [])
+    )
+  }
+
+
