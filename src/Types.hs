@@ -1,8 +1,10 @@
+{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE DeriveDataTypeable #-}
 
 module Types where
 
 import Data.Data
+import Data.IORef
 
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Interact
@@ -12,6 +14,7 @@ data Vector2 a = Vector2 a a
 
 type Position = Vector2 Float
 type Velocity = Vector2 Float
+type Rotation = Float
 
 data Player = Player
   { playerPosition :: Position
@@ -96,6 +99,15 @@ data World = World
   , timePassed :: !Double
   , worldEntityCounter :: Integer
   , screenResolution :: (Int, Int)
+  , targetDt :: Double
+  , lastUpdate :: !Double
+  , fpsFrames   :: !Int
+  , fpsLastTime :: !Double
+  , fpsDisplay  :: !String
+  , accumulator  :: !Double
+  , targetFps :: Double
+  , lockFpsRef :: !(IORef Int)
+  , lockFpsRef2 :: !(IORef Double)
   }
 
 data WorldEvent 

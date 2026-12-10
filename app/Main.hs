@@ -264,6 +264,15 @@ main = do
         , activeCamera = Entity 2 "Camera"
         , timePassed = 0
         , screenResolution = resolution
+        , targetDt = 1 / 144
+        , lastUpdate = 0
+        , fpsFrames = 0
+        , fpsLastTime = 0
+        , fpsDisplay = "0"
+        , accumulator = 0
+        , targetFps = 0
+        , lockFpsRef = lockFps
+        , lockFpsRef2 = lockFps2
         }
 
   playIO
