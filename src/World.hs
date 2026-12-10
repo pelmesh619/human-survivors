@@ -54,6 +54,12 @@ changeComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Enti
 changeComponentDataByEntity w e ctor newCompData =
   changeComponentByEntity w e ctor (\comp -> comp { componentData = newCompData $ componentData comp })
 
+countComponentsByEntity :: World -> Entity -> Int
+countComponentsByEntity w e = helper (worldComponents w) 0
+  where
+    helper [] acc = acc
+    helper (c:cs) acc = helper cs (acc + if componentEntity c == e then 1 else 0)
+
 addComponents :: World -> [Component] -> World
 addComponents w [] = w { worldEntities = nubOrd (map componentEntity $ worldComponents w) }
 addComponents w (c:cs) = addComponents (w
