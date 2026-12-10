@@ -45,6 +45,7 @@ library:
     - Constants
     - ComponentUtils
     - Camera
+    - CircleCollider
     - Render
     - Transform
     - VectorMath
@@ -58,6 +59,8 @@ executables:
       - -threaded
       - -rtsopts
       - -with-rtsopts=-N
+      - -O2
+      - -optl-mwindows
     dependencies:
       - human-survivors
 

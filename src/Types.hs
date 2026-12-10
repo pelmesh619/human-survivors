@@ -51,6 +51,9 @@ instance Data LayerFilter where
   toConstr _ = layerFilterConstr
   dataTypeOf _ = layerFilterDataType
 
+data CircleCollider = CircleCollider { circleColliderRadius :: Float, circleColliderOffset :: Vector2 Float }
+  deriving (Eq, Show, Data, Typeable)
+
 data ComponentData
   = TransformData Position Velocity
   | HealthData Float
@@ -64,6 +67,7 @@ data ComponentData
   { cameraLayerFilter :: LayerFilter
   , cameraScale :: Float
   }
+  | CircleColliderData CircleCollider
   | NoData
   deriving (Eq, Show, Data, Typeable)
 
