@@ -3,6 +3,7 @@ module Main (main) where
 
 import Data.Fixed (mod')
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
+import Data.List (partition, sortOn)
 
 import Text.Printf
 
@@ -31,23 +32,14 @@ resolution = (1280, 720)
 renderComponent :: Entity -> Component
 renderComponent entity = Component
   { componentEntity = entity
-  , componentData = HealthData 0
+  , componentData = RenderData "Object" 0 False
   , componentPicture = mempty
   , componentUpdate = updateRenderComponent
   }
 
 updateRenderComponent dt comp w = 
-  let HealthData counter = componentData comp
-      Just transform = findTransformByEntity w (componentEntity comp)
-    in helper (componentData transform) counter
-  where
-    helper (TransformData (Vector2 x y) _) counter = (Component
-      { componentEntity = componentEntity comp
-      , componentData = HealthData (counter + dt)
-      , componentPicture = translate x y $ color (greyN (sin counter)) $ circleSolid 10
-      , componentUpdate = updateRenderComponent
-      }, [])
-    helper _ _ = (comp, [])
+  let Just (TransformData (Vector2 x y) _) = findTransformDataByEntity w (componentEntity comp)
+  in (comp { componentPicture = translate x y $ color (greyN $ sin $ realToFrac $ timePassed w) $ circleSolid 10 }, [])
 
 playerTransformComponent :: Entity -> Position -> Velocity -> Component
 playerTransformComponent entity pos vel = Component
@@ -60,7 +52,7 @@ playerTransformComponent entity pos vel = Component
 gridRenderComponent :: Entity -> Component
 gridRenderComponent entity = Component
   { componentEntity = entity
-  , componentData = HealthData 0
+  , componentData = RenderData "Background" (-3) False
   , componentPicture = let transparentWhite = makeColor 0.2 0.2 0.2 1
       in mconcat $ map (color transparentWhite) (
         (map (\x -> line [(x, -500), (x, 500)]) [-500, -480 .. 500]) ++ 
@@ -69,51 +61,36 @@ gridRenderComponent entity = Component
   , componentUpdate = \_ comp _ -> (comp, [])
   }
 
-initialWorld :: World
-initialWorld = World
-  { player = Player { playerPosition = Vector2 0 0, score = 0 }
-  , worldEntities = [cameraEntity, Entity 3 "Player"]
-  , worldComponents = 
-    [ -- renderComponent (Entity 1 "Circle")
-    -- , transformComponent (Entity 1 "Circle") (Vector2 0 0) (Vector2 0 0)
-    transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
-    , followingCameraComponent cameraEntity (Entity 3 "Player")
-    , playerTransformComponent (Entity 3 "Player") (Vector2 0 0) (Vector2 0 0)
-    , gridRenderComponent (Entity 4 "Grid")
-    , pistolComponent (Entity 3 "Player") 0
-    ]
-    -- ++ (mconcat $ map (\x -> [renderComponent (Entity x "Circle"), transformComponent (Entity x "Circle") (Vector2 (((fromIntegral x) `mod'` 10.0) * 50) ((fromIntegral (x `div` 10) * 50))) (Vector2 0 0)]) [6..400])
-    -- ++ [fpsCounterRenderComponent (Entity 5 "FPS Counter") 1 0]
-  , targetX   = 0
-  , targetDir = 150
-  , worldScore     = 0
-  , worldInputState = InputState [] (0, 0)
-  , activeCamera = Entity 2 "Camera"
-  , timePassed = 0
-  , screenResolution = resolution
+playerRenderComponent :: Entity -> Position -> Component
+playerRenderComponent entity (Vector2 x y) = Component
+  { componentEntity = entity
+  , componentData = RenderData "Player" 5 False
+  , componentPicture = translate x y $ color cyan $ circleSolid 20
+  , componentUpdate = (\_ comp w -> let Just (TransformData pos _) = findTransformDataByEntity w entity in (playerRenderComponent entity pos, []))
+  
   }
+
+fpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Component
+fpsCounterRenderComponent entity fps dt rate setTime = Component
+  { componentEntity = entity
+  , componentData = RenderData "Interface" 5 True
+  , componentPicture = translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
+  , componentUpdate = \newDt comp w ->
+    let time = timePassed w - timePassed w `mod'` rate 
+        (effFps, effDt) = if time /= setTime then (roundToStr 2 (1.0 / (if newDt == 0 then 1.0 else newDt)), newDt) else (fps, dt)
+    in ( fpsCounterRenderComponent (componentEntity comp) effFps effDt rate time
+      , []
+      )
+  }
+
+roundToStr :: (PrintfArg a, Floating a) => Int -> a -> String
+roundToStr = printf "%0.*f"
 
 data RenderFPS = RenderFPS
   { rFrames   :: !Int
   , rLastTime :: !Double
   , rCurrent  :: !String
   }
-
-fpsCounterRenderComponent :: Entity -> Integer -> Float -> Component
-fpsCounterRenderComponent entity fps dt = Component
-      { componentEntity = entity
-      , componentData = NoData
-      , componentPicture = translate (-100) 0 $ scale 0.2 0.2 $ color white $ ((text ("FPS: " ++ show fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
-      , componentUpdate = updateFPSCounterRenderComponent
-      }
-
-updateFPSCounterRenderComponent dt comp w =
-  ( fpsCounterRenderComponent (componentEntity comp) (round (1.0 / (if dt == 0 then 1.0 else dt))) dt
-  , []
-  )
-
-roundToStr :: (PrintfArg a, Floating a) => Int -> a -> String
-roundToStr = printf "%0.*f"
 
 render :: IORef RenderFPS -> World -> IO Picture
 render fpsRef w = do
@@ -134,7 +111,6 @@ render fpsRef w = do
   let Just camera = findTransformByEntity w (activeCamera w)
       TransformData (Vector2 cx cy) _ = componentData camera
       Vector2 px py = playerPosition $ player w
-      playerPic = translate px py $ color cyan $ circleSolid 20
       targetPic = translate (targetX w) 150 $ color rose $ rectangleSolid 60 20
       worldScorePic = translate (-280) 250 $ scale 0.2 0.2 $ color white $ text ("worldScore: " ++ show (worldScore w))
       (screenX, screenY) = screenResolution w
