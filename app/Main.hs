@@ -194,12 +194,12 @@ updatePistolTimeComponent dt comp w =
   let HealthData timer = componentData comp
       isShot = inputActionShoot $ processInputState $ worldInputState w
   in 
-    (pistolComponent (componentEntity comp) (if timer > 0 then timer - dt else if isShot then 1 else 0)
+    (comp { componentData = HealthData (if timer > 0 then timer - dt else if isShot then 1 else 0) }
     , if timer <= 0 && isShot then 
       [ CustomActionIO
           (\w -> do
             angle <- randomRIO (0.0, 2 * pi :: Float)
-            let bulletEntityName = Entity (worldScore w + 100) "Bullet"
+            let bulletEntityName = Entity (fromIntegral $ worldEntityCounter w + 1) "Bullet"
                 shootVector = (uncurry Vector2) (inputActionMouse $ processInputState $ worldInputState w)
                       `addVec` getCameraPosition w `subVec` (playerPosition $ player w)
 
