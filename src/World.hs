@@ -93,6 +93,7 @@ initWorld player components cameraEntity resolution targetDt lockFpsRef lockFpsR
     , worldInputState = InputState [] (0, 0)
     , activeCamera = cameraEntity
     , timePassed = 0
+    , worldEntityCounter = 0
     , screenResolution = resolution
     , targetDt = targetDt
     , lastUpdate = 0
