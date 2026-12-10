@@ -35,19 +35,19 @@ renderComponent :: Entity -> Component
 renderComponent entity = Component
   { componentEntity = entity
   , componentData = RenderData "Object" 0 False
-  , componentPicture = mempty
+  , componentPicture = \_ _ -> return mempty
   , componentUpdate = updateRenderComponent
   }
 
 updateRenderComponent dt comp w = 
   let Just (TransformData (Vector2 x y) _) = findTransformDataByEntity w (componentEntity comp)
-  in (comp { componentPicture = translate x y $ color (greyN $ sin $ realToFrac $ timePassed w) $ circleSolid 10 }, [])
+  in (comp { componentPicture = \_ _ -> return $ translate x y $ color (greyN $ sin $ realToFrac $ timePassed w) $ circleSolid 10 }, [])
 
 playerTransformComponent :: Entity -> Position -> Velocity -> Component
 playerTransformComponent entity pos vel = Component
   { componentEntity = entity
   , componentData = TransformData pos vel
-  , componentPicture = mempty
+  , componentPicture = \_ _ -> return $ mempty
   , componentUpdate = \dt comp w -> (playerTransformComponent entity (playerPosition $ player w) vel, [])
   }
 
@@ -55,7 +55,7 @@ gridRenderComponent :: Entity -> Component
 gridRenderComponent entity = Component
   { componentEntity = entity
   , componentData = RenderData "Background" (-5) False
-  , componentPicture = let transparentWhite = makeColor 0.5 0.5 0.5 1
+  , componentPicture = \_ _ -> return $ let transparentWhite = makeColor 0.5 0.5 0.5 1
       in mconcat $ map (color transparentWhite) (
         (map (\x -> line [(x, -500), (x, 500)]) [-500, -480 .. 500]) ++ 
         (map (\y -> line [(-500, y), (500, y)]) [-500, -480 .. 500])
@@ -67,7 +67,7 @@ playerRenderComponent :: Entity -> Position -> Component
 playerRenderComponent entity (Vector2 x y) = Component
   { componentEntity = entity
   , componentData = RenderData "Player" 5 False
-  , componentPicture = translate x y $ color cyan $ circleSolid 20
+  , componentPicture = \_ _ -> return $ translate x y $ color cyan $ circleSolid 20
   , componentUpdate = (\_ comp w -> let Just (TransformData pos _) = findTransformDataByEntity w entity in (playerRenderComponent entity pos, []))
   
   }
@@ -76,7 +76,7 @@ tpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Co
 tpsCounterRenderComponent entity fps dt rate setTime = Component
   { componentEntity = entity
   , componentData = RenderData "Interface" 5 True
-  , componentPicture = translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("Real TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
+  , componentPicture = \_ _ -> return $ translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("Real TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
   , componentUpdate = \newDt comp w ->
     let time = timePassed w - timePassed w `mod'` rate 
         (effFps, effDt) = if time /= setTime then (roundToStr 2 (1.0 / (if newDt == 0 then 1.0 else newDt)), newDt) else (fps, dt)
@@ -85,24 +85,18 @@ tpsCounterRenderComponent entity fps dt rate setTime = Component
       )
   }
 
-data RenderFPS = RenderFPS
-  { rFrames   :: !Int
-  , rLastTime :: !Double
-  , rCurrent  :: !String
-  }
-
 displayDebugRenderComponent :: Entity -> Component
 displayDebugRenderComponent entity = Component
   { componentEntity = entity
   , componentData = RenderData "Debug Menu" 9999 True
-  , componentPicture = mempty
+  , componentPicture = \_ _ -> return $ mempty
   , componentUpdate =
     (\_ comp w -> 
-      let picture = if not $ debugMenu w then mempty else
+      let pictureFunc fps = if not $ debugMenu w then mempty else
             let topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
                 (screenX, screenY) = screenResolution w
                 lines = 
-                  [ "FPS: " ++ "4"
+                  [ "FPS: " ++ fps
                   , "Components: " ++ (show $ length (worldComponents w))
                   , "Screen: " ++ show screenX ++ "x" ++ show screenY
                   , "TPS: " ++ (fpsDisplay w)
@@ -113,6 +107,9 @@ displayDebugRenderComponent entity = Component
                   scale 0.2 0.2 $ color green $ text line
               )
               (zip [0..] lines)
+          picture = \fpsRef _ -> do
+            fpsData <- readIORef fpsRef
+            return $ pictureFunc $ rCurrent fpsData
       in (comp { componentPicture = picture }, []))
   }
 
@@ -143,18 +140,19 @@ render fpsRef w = do
         sortOn (\Component { componentData = (RenderData _ z _) } -> z)
         (findComponentsByComponentData w RenderData)
 
-  return $ (mconcat $ 
-      map (scale mainCameraScale mainCameraScale . translateByVector (negVec cameraPosition)) 
-      ([targetPic] ++ (map componentPicture $ gameObjectsPicture))
-      )
-    <> (mconcat $ map componentPicture $ interfacePicture)
-    <> worldScorePic
+      cameraRelative = scale mainCameraScale mainCameraScale . translateByVector (negVec cameraPosition)
+
+  (mconcat <$>) $ sequence $
+    (return $ cameraRelative targetPic)
+     : (map (\c -> fmap cameraRelative $ (componentPicture c) fpsRef w) $ gameObjectsPicture)
+    ++ (map (\c -> (componentPicture c) fpsRef w) $ interfacePicture)
+    ++ [return worldScorePic]
 
 limitedTimeComponent :: Entity -> Float -> Component
 limitedTimeComponent entity timer = Component
       { componentEntity = entity
       , componentData = HealthData timer
-      , componentPicture = mempty
+      , componentPicture = \_ _ -> return mempty
       , componentUpdate = updateLimitedTimeComponent
       }
 
@@ -166,7 +164,7 @@ pistolComponent :: Entity -> Float -> Component
 pistolComponent entity timer = Component
       { componentEntity = entity
       , componentData = HealthData timer
-      , componentPicture = mempty
+      , componentPicture = \_ _ -> return mempty
       , componentUpdate = updatePistolTimeComponent
       }
 

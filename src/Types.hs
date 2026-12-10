@@ -77,7 +77,7 @@ data ComponentData
 data Component = Component
   { componentEntity :: Entity
   , componentData :: ComponentData
-  , componentPicture :: Picture
+  , componentPicture :: (IORef RenderFPS -> World -> IO Picture)
   , componentUpdate :: Float -> Component -> World -> (Component, [WorldEvent])
   }
 
@@ -86,6 +86,12 @@ instance Show Component where
 
 instance Eq Component where
   (==) comp1 comp2 = componentEntity comp1 == componentEntity comp2 && componentData comp1 == componentData comp2
+
+data RenderFPS = RenderFPS
+  { rFrames   :: !Int
+  , rLastTime :: !Double
+  , rCurrent  :: !String
+  }
 
 data World = World
   { player :: Player
