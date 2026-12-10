@@ -25,30 +25,25 @@ import World
 import VectorMath
 import StringUtils
 
-cameraEntity :: Entity
-cameraEntity = Entity 2 "Camera"
-
 resolution :: (Int, Int)
 resolution = (1280, 720)
 
-renderComponent :: Entity -> Component
-renderComponent entity = Component
+circleRenderComponent :: Entity -> (World -> Color) -> Float -> Component
+circleRenderComponent entity colorFunc radius = Component
   { componentEntity = entity
   , componentData = RenderData "Object" 0 False
   , componentPicture = NoPicture
-  , componentUpdate = updateRenderComponent
+  , componentUpdate = \dt comp w ->
+    let Just (TransformData (Vector2 x y) _) = findTransformDataByEntity w (componentEntity comp)
+    in (comp { componentPicture = StaticPicture $ translate x y $ color (colorFunc w) $ circleSolid radius }, [])
   }
-
-updateRenderComponent dt comp w = 
-  let Just (TransformData (Vector2 x y) _) = findTransformDataByEntity w (componentEntity comp)
-  in (comp { componentPicture = StaticPicture $ translate x y $ color (greyN $ sin $ realToFrac $ timePassed w) $ circleSolid 10 }, [])
 
 playerTransformComponent :: Entity -> Position -> Velocity -> Component
 playerTransformComponent entity pos vel = Component
   { componentEntity = entity
   , componentData = TransformData pos vel
   , componentPicture = NoPicture
-  , componentUpdate = \dt comp w -> (playerTransformComponent entity (playerPosition $ player w) vel, [])
+  , componentUpdate = \dt comp w -> (comp { componentData = TransformData (playerPosition $ player w) vel }, [])
   }
 
 gridRenderComponent :: Entity -> Component
@@ -61,15 +56,6 @@ gridRenderComponent entity = Component
         (map (\y -> line [(-500, y), (500, y)]) [-500, -480 .. 500])
       )
   , componentUpdate = \_ comp _ -> (comp, [])
-  }
-
-playerRenderComponent :: Entity -> Position -> Component
-playerRenderComponent entity (Vector2 x y) = Component
-  { componentEntity = entity
-  , componentData = RenderData "Player" 5 False
-  , componentPicture = StaticPicture $ translate x y $ color cyan $ circleSolid 20
-  , componentUpdate = (\_ comp w -> let Just (TransformData pos _) = findTransformDataByEntity w entity in (playerRenderComponent entity pos, []))
-  
   }
 
 tpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Component
@@ -244,7 +230,7 @@ updatePistolTimeComponent dt comp w =
             return $ addComponents w 
               [ transformComponent bulletEntityName (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
               , limitedTimeComponent bulletEntityName 3
-              , renderComponent bulletEntityName
+              , circleRenderComponent bulletEntityName (\w -> greyN $ sin $ realToFrac $ timePassed w) 10
               ])
       ] else []
     )
@@ -359,13 +345,15 @@ main = do
   
   lockFps <- newIORef 144
   lockFps2 <- newIORef (1 / 144)
-  
-  let initialWorld = initWorld
+
+  let cameraEntity = Entity 2 "Camera"
+      playerEntity = Entity 3 "Player"
+      initialWorld = initWorld
         Player { playerPosition = Vector2 0 0, score = 0 }
         [transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
-        , followingCameraComponent cameraEntity (Entity 3 "Player")
-        , playerTransformComponent (Entity 3 "Player") (Vector2 0 0) (Vector2 0 0)
-        , playerRenderComponent (Entity 3 "Player") zeroVector
+        , followingCameraComponent cameraEntity playerEntity
+        , playerTransformComponent playerEntity (Vector2 0 0) (Vector2 0 0)
+        , (circleRenderComponent playerEntity (\_ -> cyan) 20) { componentData = RenderData "Player" 5 False }
         , gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0
         , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
