@@ -8,7 +8,7 @@ followingCameraComponent :: Entity -> Entity -> Component
 followingCameraComponent camera toFollow = Component
   { componentEntity = camera
   , componentData = EntityData toFollow
-  , componentPicture = mempty
+  , componentPicture = NoPicture
   , componentUpdate = followingCameraUpdate
   }
 

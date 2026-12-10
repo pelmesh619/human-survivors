@@ -7,6 +7,6 @@ circleColliderComponent :: Entity -> CircleCollider -> Component
 circleColliderComponent entity collider = Component
   { componentEntity = entity
   , componentData = CircleColliderData collider
-  , componentPicture = mempty
+  , componentPicture = NoPicture
   , componentUpdate = \_ comp _ -> (comp, [])
   }

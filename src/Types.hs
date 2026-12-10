@@ -74,10 +74,15 @@ data ComponentData
   | NoData
   deriving (Eq, Show, Data, Typeable)
 
+data ComponentRenderer
+  = StaticPicture Picture
+  | DynamicPicture (IORef RenderFPS -> World -> IO Picture)
+  | NoPicture
+
 data Component = Component
   { componentEntity :: Entity
   , componentData :: ComponentData
-  , componentPicture :: (IORef RenderFPS -> World -> IO Picture)
+  , componentPicture :: ComponentRenderer
   , componentUpdate :: Float -> Component -> World -> (Component, [WorldEvent])
   }
 

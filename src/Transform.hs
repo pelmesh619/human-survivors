@@ -7,7 +7,7 @@ transformComponent :: Entity -> Position -> Velocity -> Component
 transformComponent entity pos vel = Component
   { componentEntity = entity
   , componentData = TransformData pos vel
-  , componentPicture = mempty
+  , componentPicture = NoPicture
   , componentUpdate = updateTransformComponent
   }
 
