@@ -329,7 +329,7 @@ main = do
           , pistolComponent (Entity 3 "Player") 0
           , fpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 0.5 0
           ]
-          -- ++ (mconcat $ map (\x -> [renderComponent (Entity x "Circle"), transformComponent (Entity x "Circle") (Vector2 (((fromIntegral x) `mod'` 10.0) * 50) ((fromIntegral (x `div` 10) * 50))) (Vector2 0 0)]) [6..1000])
+          -- ++ (mconcat $ map (\x -> [renderComponent (Entity x "Circle"), transformComponent (Entity x "Circle") (Vector2 (((fromIntegral x) `mod'` 10.0) * 50) ((fromIntegral (x `div` 10) * 50))) (Vector2 0 0)]) [6..500])
         , targetX   = 0
         , targetDir = 150
         , worldScore     = 0
