@@ -8,3 +8,9 @@ cameraSpeed = 10
 
 mainCameraScale :: Float
 mainCameraScale = 1.5
+
+fpsDisplayRefreshRate :: Float
+fpsDisplayRefreshRate = 0.2
+
+tpsDisplayRefreshRate :: Float
+tpsDisplayRefreshRate = 0.2

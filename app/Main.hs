@@ -71,8 +71,6 @@ playerRenderComponent entity (Vector2 x y) = Component
   
   }
 
-fpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Component
-fpsCounterRenderComponent entity fps dt rate setTime = Component
   { componentEntity = entity
   , componentData = RenderData "Interface" 5 True
   , componentPicture = translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("Real TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
