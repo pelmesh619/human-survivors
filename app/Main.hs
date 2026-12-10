@@ -118,7 +118,7 @@ render fpsRef w = do
       realFpsPic = translate topLeftCornerX topLeftCornerY $ scale 0.2 0.2 $ color green $ text ("FPS: " ++ currentFps)
       objectCounter = translate topLeftCornerX (topLeftCornerY - 40) $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
       screenText = translate topLeftCornerX (topLeftCornerY - 80) $ scale 0.2 0.2 $ color green $ text ("Screen: " ++ show screenX ++ "x" ++ show screenY)
-      tpsText = translate topLeftCornerX (topLeftCornerY - 120) $ scale 0.2 0.2 $ color green $ text ("TPS: " ++ (show $ fpsDisplay w))
+      tpsText = translate topLeftCornerX (topLeftCornerY - 120) $ scale 0.2 0.2 $ color green $ text ("TPS: " ++ (fpsDisplay w))
       debugMenuDisplay = if not $ debugMenu w then [] else [realFpsPic, objectCounter, screenText, tpsText]
 
   -- putStrLn $ show $ processInputState (worldInputState w)
