@@ -119,6 +119,7 @@ render fpsRef w = do
       objectCounter = translate topLeftCornerX (topLeftCornerY - 40) $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
       screenText = translate topLeftCornerX (topLeftCornerY - 80) $ scale 0.2 0.2 $ color green $ text ("Screen: " ++ show screenX ++ "x" ++ show screenY)
       tpsText = translate topLeftCornerX (topLeftCornerY - 120) $ scale 0.2 0.2 $ color green $ text ("TPS: " ++ (show $ fpsDisplay w))
+      debugMenuDisplay = if not $ debugMenu w then [] else [realFpsPic, objectCounter, screenText, tpsText]
 
   -- putStrLn $ show $ processInputState (worldInputState w)
 
@@ -133,10 +134,7 @@ render fpsRef w = do
       )
     <> (mconcat $ map componentPicture $ interfacePicture)
     <> worldScorePic
-    <> realFpsPic
-    <> objectCounter
-    <> screenText
-    <> tpsText
+    <> mconcat debugMenuDisplay
 
 limitedTimeComponent :: Entity -> Float -> Component
 limitedTimeComponent entity timer = Component
@@ -195,6 +193,7 @@ handleEvent (EventKey (SpecialKey KeyF6) Down _ _) world = changeFPS 90 world
 handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPS 120 world
 handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPS 144 world
 handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPS 1000 world
+handleEvent (EventKey (Char '`') Down _ _) world = return world { debugMenu = not $ debugMenu world }
 handleEvent (EventKey key Down _ _) w =
   let wis = worldInputState w 
   in return $ w { worldInputState = wis { pressedKeys = if elem key (pressedKeys wis) then pressedKeys wis else key : (pressedKeys wis) } }

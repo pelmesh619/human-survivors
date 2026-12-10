@@ -96,5 +96,6 @@ initWorld player components cameraEntity resolution targetDt lockFpsRef lockFpsR
     , targetFps = 0
     , lockFpsRef = lockFpsRef
     , lockFpsRef2 = lockFpsRef2
+    , debugMenu = False
     }
   components

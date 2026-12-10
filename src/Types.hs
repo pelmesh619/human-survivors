@@ -108,6 +108,7 @@ data World = World
   , targetFps :: Double
   , lockFpsRef :: !(IORef Int)
   , lockFpsRef2 :: !(IORef Double)
+  , debugMenu :: Bool
   }
 
 data WorldEvent 
