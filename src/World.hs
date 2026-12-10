@@ -16,6 +16,7 @@ handleWorldEvent (DestroyEntity entity) world = return $ world
   { worldEntities = filter (\x -> x /= entity) (worldEntities world)
   , worldComponents = filter (\x -> (componentEntity x) /= entity) (worldComponents world)
   }
+handleWorldEvent EmptyEvent world = return $ world
 
 findTransformByEntity :: World -> Entity -> Maybe Component
 findTransformByEntity world entity = findComponentByEntity world entity TransformData
