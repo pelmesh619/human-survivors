@@ -1,0 +1,3 @@
+[submodule "gloss"]
+	path = gloss
+	url = https://github.com/pelmesh619/gloss.git
