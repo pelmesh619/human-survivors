@@ -19,8 +19,14 @@ handleWorldEvent (DestroyEntity entity) world = return $ world
 findTransformByEntity :: World -> Entity -> Maybe Component
 findTransformByEntity world entity = findComponentByEntity world entity TransformData
 
+findTransformDataByEntity :: World -> Entity -> Maybe ComponentData
+findTransformDataByEntity world entity = (fmap componentData) $ findTransformByEntity world entity
+
 findComponentsByFilter :: World -> (Component -> Bool) -> [Component]
 findComponentsByFilter world predicate = filter predicate (worldComponents world)
+
+findComponentsByComponentData :: (DummyConstruct c ComponentData) => World -> c -> [Component]
+findComponentsByComponentData world dataConstructor = filter (hasComponentData dataConstructor) (worldComponents world)
 
 findComponentsByEntity :: World -> Entity -> [Component]
 findComponentsByEntity world entity = findComponentsByFilter world (\comp -> componentEntity comp == entity)
