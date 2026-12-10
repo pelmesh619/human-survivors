@@ -1,6 +1,8 @@
 {-# LANGUAGE BangPatterns #-}
 module Main (main) where
 
+import Control.Concurrent (threadDelay)
+
 import Data.Fixed (mod')
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.List (partition, sortOn)
@@ -74,7 +76,7 @@ fpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Co
 fpsCounterRenderComponent entity fps dt rate setTime = Component
   { componentEntity = entity
   , componentData = RenderData "Interface" 5 True
-  , componentPicture = translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
+  , componentPicture = translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("Real TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
   , componentUpdate = \newDt comp w ->
     let time = timePassed w - timePassed w `mod'` rate 
         (effFps, effDt) = if time /= setTime then (roundToStr 2 (1.0 / (if newDt == 0 then 1.0 else newDt)), newDt) else (fps, dt)
@@ -120,6 +122,7 @@ render fpsRef w = do
       realFpsPic = translate topLeftCornerX topLeftCornerY $ scale 0.2 0.2 $ color green $ text ("FPS: " ++ currentFps)
       objectCounter = translate topLeftCornerX (topLeftCornerY - 40) $ scale 0.2 0.2 $ color green $ text ("Components: " ++ (show $ length (worldComponents w)))
       screenText = translate topLeftCornerX (topLeftCornerY - 80) $ scale 0.2 0.2 $ color green $ text ("Screen: " ++ show screenX ++ "x" ++ show screenY)
+      tpsText = translate topLeftCornerX (topLeftCornerY - 120) $ scale 0.2 0.2 $ color green $ text ("TPS: " ++ (show $ fpsDisplay w))
 
   -- putStrLn $ show $ processInputState (worldInputState w)
 
@@ -137,6 +140,7 @@ render fpsRef w = do
     <> realFpsPic
     <> objectCounter
     <> screenText
+    <> tpsText
 
 limitedTimeComponent :: Entity -> Float -> Component
 limitedTimeComponent entity timer = Component
@@ -179,8 +183,22 @@ updatePistolTimeComponent dt comp w =
       ] else []
     )
 
+changeFPS :: Int -> World -> IO World
+changeFPS fps world = do
+  writeIORef (lockFpsRef world) fps
+  writeIORef (lockFpsRef2 world) (1 / fromIntegral fps)
+  return world { targetDt = 1 / fromIntegral fps }
 
 handleEvent :: Event -> World -> IO World
+handleEvent (EventKey (SpecialKey KeyF1) Down _ _) world = changeFPS 10 world
+handleEvent (EventKey (SpecialKey KeyF2) Down _ _) world = changeFPS 20 world
+handleEvent (EventKey (SpecialKey KeyF3) Down _ _) world = changeFPS 30 world
+handleEvent (EventKey (SpecialKey KeyF4) Down _ _) world = changeFPS 45 world
+handleEvent (EventKey (SpecialKey KeyF5) Down _ _) world = changeFPS 60 world
+handleEvent (EventKey (SpecialKey KeyF6) Down _ _) world = changeFPS 90 world
+handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPS 120 world
+handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPS 144 world
+handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPS 1000 world
 handleEvent (EventKey key Down _ _) w =
   let wis = worldInputState w 
   in return $ w { worldInputState = wis { pressedKeys = if elem key (pressedKeys wis) then pressedKeys wis else key : (pressedKeys wis) } }
