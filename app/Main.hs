@@ -71,13 +71,15 @@ playerRenderComponent entity (Vector2 x y) = Component
   
   }
 
+tpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Component
+tpsCounterRenderComponent entity fps dt rate setTime = Component
   { componentEntity = entity
   , componentData = RenderData "Interface" 5 True
   , componentPicture = translate (-200) (200) $ scale 0.2 0.2 $ color white $ ((text ("Real TPS: " ++ fps)) <> (translate 0 (-100) $ text ("dt: " ++ show dt)))
   , componentUpdate = \newDt comp w ->
     let time = timePassed w - timePassed w `mod'` rate 
         (effFps, effDt) = if time /= setTime then (roundToStr 2 (1.0 / (if newDt == 0 then 1.0 else newDt)), newDt) else (fps, dt)
-    in ( fpsCounterRenderComponent (componentEntity comp) effFps effDt rate time
+    in ( tpsCounterRenderComponent (componentEntity comp) effFps effDt rate time
       , []
       )
   }
@@ -95,7 +97,7 @@ render fpsRef w = do
   let elapsed = now - rLastTime fpsData
       newFrames = rFrames fpsData + 1
   
-  currentFps <- if elapsed >= 1.0
+  currentFps <- if elapsed >= fpsDisplayRefreshRate
     then do
       let realFps = roundToStr 2 (fromIntegral newFrames / elapsed)
       writeIORef fpsRef (RenderFPS 0 now realFps)
@@ -311,7 +313,7 @@ main = do
         , playerRenderComponent (Entity 3 "Player") zeroVector
         , gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0
-        , fpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 0.2 0
+        , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
         ]
         (Entity 2 "Camera")
         resolution
