@@ -305,39 +305,21 @@ main = do
   lockFps <- newIORef 144
   lockFps2 <- newIORef (1 / 144)
   
-  -- initialWorld :: World
-  let initialWorld = World
-        { player = Player { playerPosition = Vector2 0 0, score = 0 }
-        , worldEntities = [cameraEntity, Entity 3 "Player"]
-        , worldComponents = 
-          [ -- renderComponent (Entity 1 "Circle")
-          -- , transformComponent (Entity 1 "Circle") (Vector2 0 0) (Vector2 0 0)
-          transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
-          , followingCameraComponent cameraEntity (Entity 3 "Player")
-          , playerTransformComponent (Entity 3 "Player") (Vector2 0 0) (Vector2 0 0)
-          , playerRenderComponent (Entity 3 "Player") zeroVector
-          , gridRenderComponent (Entity 4 "Grid")
-          , pistolComponent (Entity 3 "Player") 0
-          , fpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 0.5 0
-          ]
-          -- ++ (mconcat $ map (\x -> [renderComponent (Entity x "Circle"), transformComponent (Entity x "Circle") (Vector2 (((fromIntegral x) `mod'` 10.0) * 50) ((fromIntegral (x `div` 10) * 50))) (Vector2 0 0)]) [6..500])
-        , targetX   = 0
-        , targetDir = 150
-        , worldScore     = 0
-        , worldInputState = InputState [] (0, 0)
-        , activeCamera = Entity 2 "Camera"
-        , timePassed = 0
-        , screenResolution = resolution
-        , targetDt = 1 / 144
-        , lastUpdate = 0
-        , fpsFrames = 0
-        , fpsLastTime = 0
-        , fpsDisplay = "0"
-        , accumulator = 0
-        , targetFps = 0
-        , lockFpsRef = lockFps
-        , lockFpsRef2 = lockFps2
-        }
+  let initialWorld = initWorld
+        Player { playerPosition = Vector2 0 0, score = 0 }
+        [transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
+        , followingCameraComponent cameraEntity (Entity 3 "Player")
+        , playerTransformComponent (Entity 3 "Player") (Vector2 0 0) (Vector2 0 0)
+        , playerRenderComponent (Entity 3 "Player") zeroVector
+        , gridRenderComponent (Entity 4 "Grid")
+        , pistolComponent (Entity 3 "Player") 0
+        , fpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 0.2 0
+        ]
+        (Entity 2 "Camera")
+        resolution
+        (1 / 144)
+        lockFps
+        lockFps2
 
   playIO
     (InWindow "Haskell 2D Starter" resolution (100, 100))

@@ -2,6 +2,7 @@
 
 module World where
 
+import Data.IORef
 import Data.List (find)
 import Data.Containers.ListUtils (nubOrd)
 
@@ -64,3 +65,36 @@ addComponent w comp = addComponents w [comp]
 
 loadScene :: World -> Scene -> World
 loadScene w scene = addComponents w (sceneComponents scene)
+
+initWorld
+  :: Player
+  -> [Component]
+  -> Entity
+  -> (Int, Int)
+  -> Double
+  -> IORef Int
+  -> IORef Double
+  -> World
+initWorld player components cameraEntity resolution targetDt lockFpsRef lockFpsRef2 = addComponents
+  World
+    { player = player
+    , worldEntities = []
+    , worldComponents = []
+    , targetX = 0
+    , targetDir = 150
+    , worldScore = 0
+    , worldInputState = InputState [] (0, 0)
+    , activeCamera = cameraEntity
+    , timePassed = 0
+    , screenResolution = resolution
+    , targetDt = targetDt
+    , lastUpdate = 0
+    , fpsFrames = 0
+    , fpsLastTime = 0
+    , fpsDisplay = "0"
+    , accumulator = 0
+    , targetFps = 0
+    , lockFpsRef = lockFpsRef
+    , lockFpsRef2 = lockFpsRef2
+    }
+  components
