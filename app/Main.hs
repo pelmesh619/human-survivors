@@ -206,16 +206,44 @@ printList (a:as) = do
 updateWorld :: Float -> World -> IO World
 updateWorld _ w = do
   now <- getMonotonicTime
-  let !rawDt = now - timePassed w
-      !dt = realToFrac $ min rawDt 0.0167
-      nextX = targetX w + targetDir w * dt
+  let !rawDt = now - lastUpdate w
+      !clampedDt = min rawDt 0.25 
+      !newAcc = accumulator w + clampedDt
+      !fixedDt = targetDt w
+
+  let !minFrameTime = if targetFps w > 0 then 1.0 / targetFps w else 0
+  if minFrameTime > 0 && rawDt < minFrameTime
+    then do
+      smartSleep (minFrameTime - rawDt)
+      return w
+    else do
+      let !elapsed = now - fpsLastTime w
+          (frames', lastTime', display') =
+            if elapsed >= 1.0
+              then (0, now, roundToStr 2 (fromIntegral (fpsFrames w) / elapsed))
+              else (fpsFrames w, fpsLastTime w, fpsDisplay w)
+
+      (wAfterTicks, remainingAcc, ticksExecuted) <- runFixedUpdates w newAcc fixedDt 0
+
+      return $ wAfterTicks
+        { lastUpdate  = now
+        , accumulator = remainingAcc
+        , fpsFrames   = frames' + ticksExecuted
+        , fpsLastTime = lastTime'
+        , fpsDisplay  = display'
+        }
+
+
+oldUpdateWorld :: Float -> World -> IO World
+oldUpdateWorld dt w = do
+  let nextX = targetX w + targetDir w * dt
       newW = handleInput dt w
       (clampedX, nextDir)
         | nextX > 250  = (250, -abs (targetDir newW))
         | nextX < -250 = (-250, abs (targetDir newW))
         | otherwise    = (nextX, targetDir newW)
       p = player newW
-      (Vector2 px py) = playerPosition p 
+      (Vector2 px py) = playerPosition p
       hit = abs (px - clampedX) < 40 && abs (py - 150) < 20
       newWorldScore = if hit then worldScore w + 1 else worldScore newW
       newPlayerPosition = if hit then (Vector2 0 (-150)) else (Vector2 px py)
@@ -228,9 +256,33 @@ updateWorld _ w = do
         , worldScore = newWorldScore
         , player = p { playerPosition = newPlayerPosition }
         , worldComponents = newComponents
-        , timePassed = now
         }
-  handleWorldEvents (return $ newW') (mconcat events)
+
+  handleWorldEvents (return newW') (mconcat events)
+
+
+-- Run updates of the world for fixed dt
+-- Returns updated world, reminder of given time and updates count
+runFixedUpdates :: World -> Double -> Double -> Int -> IO (World, Double, Int)
+runFixedUpdates w acc fixedDt count
+  | acc < fixedDt = return (w, acc, count)
+  | otherwise = do
+    let !dt = realToFrac fixedDt
+    newWorld <- oldUpdateWorld dt w
+    runFixedUpdates
+      newWorld { timePassed = timePassed w + fixedDt }
+      (acc - fixedDt)
+      fixedDt
+      (count + 1)
+
+
+smartSleep :: Double -> IO ()
+smartSleep secondsToWait
+  | secondsToWait <= 0 = return ()
+  | secondsToWait > 0.002 = do
+      let microseconds = floor ((secondsToWait - 0.0015) * 1e6)
+      threadDelay microseconds
+  | otherwise = return ()
 
 handleWorldEvents :: IO World -> [WorldEvent] -> IO World
 handleWorldEvents w [] = w
@@ -240,7 +292,10 @@ main :: IO ()
 main = do
   startTime <- getMonotonicTime
   fpsRef <- newIORef (RenderFPS 0 startTime "0")
-
+  
+  lockFps <- newIORef 144
+  lockFps2 <- newIORef (1 / 144)
+  
   -- initialWorld :: World
   let initialWorld = World
         { player = Player { playerPosition = Vector2 0 0, score = 0 }
@@ -278,7 +333,8 @@ main = do
   playIO
     (InWindow "Haskell 2D Starter" resolution (100, 100))
     (makeColor 0.0 0.05 0.2 1)
-    1000
+    (lockFpsRef initialWorld)
+    (lockFpsRef2 initialWorld)
     initialWorld { timePassed = startTime }
     (render fpsRef)
     handleEvent
