@@ -9,10 +9,13 @@ addVec :: Num a => Vector2 a -> Vector2 a -> Vector2 a
 addVec (Vector2 x y) (Vector2 a b) = Vector2 (x + a) (y + b)
 
 subVec :: Num a => Vector2 a -> Vector2 a -> Vector2 a
-subVec vec1 vec2 = vec1 `addVec` (vec2 `mulVec` (-1))
+subVec vec1 vec2 = vec1 `addVec` (negVec vec2)
 
 mulVec :: Num a => Vector2 a -> a -> Vector2 a
 mulVec (Vector2 x y) k = Vector2 (x * k) (y * k)
+
+negVec :: Num a => Vector2 a -> Vector2 a
+negVec vec = (vec `mulVec` (-1))
 
 divVec :: Fractional a => Vector2 a -> a -> Vector2 a
 divVec (Vector2 x y) k = Vector2 (x / k) (y / k)
