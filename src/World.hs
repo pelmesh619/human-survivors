@@ -87,8 +87,6 @@ initWorld player components cameraEntity resolution targetDt lockFpsRef lockFpsR
     { player = player
     , worldEntities = []
     , worldComponents = []
-    , targetX = 0
-    , targetDir = 150
     , worldScore = 0
     , worldInputState = InputState [] (0, 0)
     , activeCamera = cameraEntity

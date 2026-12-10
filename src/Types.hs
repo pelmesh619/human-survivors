@@ -102,8 +102,6 @@ data World = World
   { player :: Player
   , worldEntities :: [Entity]
   , worldComponents :: [Component]
-  , targetX   :: Float
-  , targetDir :: Float
   , worldScore     :: Int
   , worldInputState :: InputState
   , activeCamera :: Entity

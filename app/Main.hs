@@ -124,6 +124,47 @@ displayDebugRenderComponent entity = Component
       in (comp { componentPicture = picture }, [])
     )
   }
+
+targetRenderComponent :: Entity -> Component
+targetRenderComponent entity = Component
+  { componentEntity = entity
+  , componentData = RenderData "Wall" 0 False
+  , componentPicture = NoPicture
+  , componentUpdate = 
+    (\_ comp w -> 
+      let Just (TransformData pos _) = findTransformDataByEntity w entity
+      in (comp { componentPicture = StaticPicture $ translateByVector pos $ color rose $ rectangleSolid 60 20 }, [])
+    )
+  }
+
+targetMovementComponent :: Entity -> Position -> Velocity -> Component
+targetMovementComponent entity position velocity = Component
+  { componentEntity = entity
+  , componentData = TransformData position velocity
+  , componentPicture = NoPicture
+  , componentUpdate = 
+    (\dt comp w -> 
+      let TransformData pos@(Vector2 x y) vel@(Vector2 vx vy) = componentData comp
+          (Vector2 nx ny) = pos `addVec` (vel `mulVec` dt)
+          (nx', nvx)
+            | nx > 250  = (250, -abs vx)
+            | nx < -250 = (-250, abs vx)
+            | otherwise = (nx, vx)
+          (ny', nvy)
+            | ny > 250  = (250, -abs vy)
+            | ny < -250 = (-250, abs vy)
+            | otherwise = (ny, vy)
+  
+          (Vector2 px py) = playerPosition $ player w
+          hit = abs (px - nx') < 40 && abs (py - ny') < 20
+          newWorldScore = worldScore w + if hit then 1 else 0
+          newPlayerPosition = if hit then (Vector2 0 (-150)) else (Vector2 px py)
+          newComp = comp { componentData = TransformData (Vector2 nx' ny') (Vector2 nvx nvy) }
+      in if hit then (
+        newComp, 
+        [CustomAction (\w -> w { worldScore = newWorldScore, player = (player w) { playerPosition = newPlayerPosition } })]
+      ) else (newComp, [])
+    )
   }
 
 render :: IORef RenderFPS -> World -> IO Picture
@@ -143,10 +184,7 @@ render fpsRef w = do
       return (rCurrent fpsData)
 
   let cameraPosition = getCameraPosition w
-      targetPic = translate (targetX w) 150 $ color rose $ rectangleSolid 60 20
       worldScorePic = translate (-280) 250 $ scale 0.2 0.2 $ color white $ text ("worldScore: " ++ show (worldScore w))
-
-  -- putStrLn $ show $ processInputState (worldInputState w)
 
   let (interfacePicture, gameObjectsPicture) = 
         partition (\Component { componentData = (RenderData _ _ interface) } -> interface) $ 
@@ -278,27 +316,11 @@ updateWorld _ w = do
 
 oldUpdateWorld :: Float -> World -> IO World
 oldUpdateWorld dt w = do
-  let nextX = targetX w + targetDir w * dt
-      newW = handleInput dt w
-      (clampedX, nextDir)
-        | nextX > 250  = (250, -abs (targetDir newW))
-        | nextX < -250 = (-250, abs (targetDir newW))
-        | otherwise    = (nextX, targetDir newW)
-      p = player newW
-      (Vector2 px py) = playerPosition p
-      hit = abs (px - clampedX) < 40 && abs (py - 150) < 20
-      newWorldScore = if hit then worldScore w + 1 else worldScore newW
-      newPlayerPosition = if hit then (Vector2 0 (-150)) else (Vector2 px py)
-
-  let (newComponents, events) = unzip $ (
+  let newW = handleInput dt w
+      (newComponents, events) = unzip $ (
           map (\comp -> (componentUpdate comp) dt comp newW)
         ) (worldComponents newW)
-      newW' = newW { targetX = clampedX
-        , targetDir = nextDir
-        , worldScore = newWorldScore
-        , player = p { playerPosition = newPlayerPosition }
-        , worldComponents = newComponents
-        }
+      newW' = newW { worldComponents = newComponents }
 
   handleWorldEvents (return newW') (mconcat events)
 
@@ -348,6 +370,12 @@ main = do
         , pistolComponent (Entity 3 "Player") 0
         , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
         , displayDebugRenderComponent (Entity (-1) "Debug Menu")
+        , targetMovementComponent (Entity 8 "Wall") (Vector2 0 150) (Vector2 70 150)
+        , targetRenderComponent (Entity 8 "Wall")
+        , targetMovementComponent (Entity 6 "Wall") (Vector2 0 150) (Vector2 150 0)
+        , targetRenderComponent (Entity 6 "Wall")
+        , targetMovementComponent (Entity 7 "Wall") (Vector2 0 150) (Vector2 150 70)
+        , targetRenderComponent (Entity 7 "Wall")
         ]
         (Entity 2 "Camera")
         resolution
