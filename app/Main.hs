@@ -7,8 +7,6 @@ import Data.Fixed (mod')
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.List (partition, sortOn)
 
-import Text.Printf
-
 import GHC.Clock (getMonotonicTime)
 
 import System.Random (randomIO, randomRIO)
@@ -24,6 +22,7 @@ import Camera
 import Transform
 import World
 import VectorMath
+import StringUtils
 
 cameraEntity :: Entity
 cameraEntity = Entity 2 "Camera"
@@ -84,9 +83,6 @@ fpsCounterRenderComponent entity fps dt rate setTime = Component
       , []
       )
   }
-
-roundToStr :: (PrintfArg a, Floating a) => Int -> a -> String
-roundToStr = printf "%0.*f"
 
 data RenderFPS = RenderFPS
   { rFrames   :: !Int
@@ -215,11 +211,6 @@ handleInput dt w = let inputAction = processInputState (worldInputState w)
   in w { player = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (player w) }
 
 
-printList :: Show a => [a] -> IO ()
-printList (a:[]) = putStrLn $ show a
-printList (a:as) = do
-  putStrLn $ show a
-  printList as
 
 updateWorld :: Float -> World -> IO World
 updateWorld _ w = do
