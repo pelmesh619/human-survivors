@@ -196,23 +196,21 @@ render fpsRef w = do
 
 limitedTimeComponent :: Entity -> Float -> Component
 limitedTimeComponent entity timer = Component
-      { componentEntity = entity
-      , componentData = HealthData timer
-      , componentPicture = NoPicture
-      , componentUpdate = updateLimitedTimeComponent
-      }
-
-updateLimitedTimeComponent dt comp w =
-  let HealthData timer = componentData comp
-  in ( limitedTimeComponent (componentEntity comp) (timer - dt), if timer > 0 then [] else [DestroyEntity (componentEntity comp)] )
+  { componentEntity = entity
+  , componentData = HealthData timer
+  , componentPicture = NoPicture
+  , componentUpdate = \dt comp w ->
+    let HealthData timer = componentData comp
+    in ( comp { componentData = HealthData (timer - dt) }, if timer > 0 then [] else [DestroyEntity (componentEntity comp)] )
+  }
 
 pistolComponent :: Entity -> Float -> Component
 pistolComponent entity timer = Component
-      { componentEntity = entity
-      , componentData = HealthData timer
-      , componentPicture = NoPicture
-      , componentUpdate = updatePistolTimeComponent
-      }
+  { componentEntity = entity
+  , componentData = HealthData timer
+  , componentPicture = NoPicture
+  , componentUpdate = updatePistolTimeComponent
+  }
 
 updatePistolTimeComponent dt comp w =
   let HealthData timer = componentData comp
