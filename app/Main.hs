@@ -132,14 +132,9 @@ render fpsRef w = do
       writeIORef fpsRef (fpsData { rFrames = newFrames })
       return (rCurrent fpsData)
 
-  let Just camera = findTransformByEntity w (activeCamera w)
-      TransformData (Vector2 cx cy) _ = componentData camera
-      Vector2 px py = playerPosition $ player w
+  let cameraPosition = getCameraPosition w
       targetPic = translate (targetX w) 150 $ color rose $ rectangleSolid 60 20
       worldScorePic = translate (-280) 250 $ scale 0.2 0.2 $ color white $ text ("worldScore: " ++ show (worldScore w))
-      (screenX, screenY) = screenResolution w
-      topLeftCornerX = fromIntegral (-(screenX `div` 2) + 30)
-      topLeftCornerY = fromIntegral ((screenY `div` 2) - 40)
 
   -- putStrLn $ show $ processInputState (worldInputState w)
 
@@ -149,7 +144,7 @@ render fpsRef w = do
         (findComponentsByComponentData w RenderData)
 
   return $ (mconcat $ 
-      map (scale mainCameraScale mainCameraScale . translate (-cx) (-cy)) 
+      map (scale mainCameraScale mainCameraScale . translateByVector (negVec cameraPosition)) 
       ([targetPic] ++ (map componentPicture $ gameObjectsPicture))
       )
     <> (mconcat $ map componentPicture $ interfacePicture)
