@@ -240,7 +240,32 @@ main :: IO ()
 main = do
   startTime <- getMonotonicTime
   fpsRef <- newIORef (RenderFPS 0 startTime "0")
-  
+
+  -- initialWorld :: World
+  let initialWorld = World
+        { player = Player { playerPosition = Vector2 0 0, score = 0 }
+        , worldEntities = [cameraEntity, Entity 3 "Player"]
+        , worldComponents = 
+          [ -- renderComponent (Entity 1 "Circle")
+          -- , transformComponent (Entity 1 "Circle") (Vector2 0 0) (Vector2 0 0)
+          transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
+          , followingCameraComponent cameraEntity (Entity 3 "Player")
+          , playerTransformComponent (Entity 3 "Player") (Vector2 0 0) (Vector2 0 0)
+          , playerRenderComponent (Entity 3 "Player") zeroVector
+          , gridRenderComponent (Entity 4 "Grid")
+          , pistolComponent (Entity 3 "Player") 0
+          , fpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 0.5 0
+          ]
+          -- ++ (mconcat $ map (\x -> [renderComponent (Entity x "Circle"), transformComponent (Entity x "Circle") (Vector2 (((fromIntegral x) `mod'` 10.0) * 50) ((fromIntegral (x `div` 10) * 50))) (Vector2 0 0)]) [6..1000])
+        , targetX   = 0
+        , targetDir = 150
+        , worldScore     = 0
+        , worldInputState = InputState [] (0, 0)
+        , activeCamera = Entity 2 "Camera"
+        , timePassed = 0
+        , screenResolution = resolution
+        }
+
   playIO
     (InWindow "Haskell 2D Starter" resolution (100, 100))
     (makeColor 0.0 0.05 0.2 1)
