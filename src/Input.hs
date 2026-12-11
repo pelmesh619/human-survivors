@@ -4,10 +4,13 @@ import Graphics.Gloss.Interface.IO.Interact
 
 import Types
 import VectorMath
+import World
+import Camera
 
 data InputAction = InputAction
   { inputActionMovement :: Vector2 Float
   , inputActionShoot :: Bool
+  , inputActionRightButton :: Bool
   , inputActionMouse :: (Float, Float)
   }
   deriving (Eq, Show)
@@ -16,6 +19,7 @@ processInputState :: InputState -> InputAction
 processInputState inputState = InputAction
   { inputActionMovement = normalize moveVector
   , inputActionShoot = elem (MouseButton LeftButton) (pressedKeys inputState)
+  , inputActionRightButton = elem (MouseButton RightButton) (pressedKeys inputState)
   , inputActionMouse = inputStateMouse inputState
   }
   where 
@@ -28,4 +32,7 @@ processInputState inputState = InputAction
       , vectorIf [(SpecialKey KeyDown),  (Char 's')] (Vector2 0 (-1))
       ]
 
+getMousePositionInWorld :: World -> Position
+getMousePositionInWorld w = (uncurry Vector2) (inputActionMouse $ processInputState $ worldInputState w)
+  `divVec` (getCameraScale w) `addVec` getCameraPosition w
 
