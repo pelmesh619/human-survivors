@@ -37,6 +37,7 @@ library
       Transform
       VectorMath
       World
+      Enemies.Villager
   other-modules:
       Paths_human_survivors
   autogen-modules:

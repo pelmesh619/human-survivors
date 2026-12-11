@@ -51,6 +51,7 @@ library:
     - Transform
     - VectorMath
     - World
+    - Enemies.Villager
 
 executables:
   human-survivors-exe:
