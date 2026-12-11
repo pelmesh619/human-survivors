@@ -163,8 +163,7 @@ updatePistolTimeComponent dt comp w =
           (\w -> do
             angle <- randomRIO (0.0, 2 * pi :: Float)
             let bulletEntityName = Entity (fromIntegral $ worldEntityCounter w + 1) "Bullet"
-                shootVector = (uncurry Vector2) (inputActionMouse $ processInputState $ worldInputState w)
-                      `addVec` getCameraPosition w `subVec` (playerPosition $ player w)
+                shootVector = getMousePositionInWorld w `subVec` (playerPosition $ player w)
 
             return $ addComponents w 
               [ transformComponent bulletEntityName (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
