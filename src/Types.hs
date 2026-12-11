@@ -103,7 +103,6 @@ data RenderFPS = RenderFPS
 data World = World
   { player :: Player
   , worldEntities :: [Entity]
-  , worldComponents :: [Component]
   , worldEntityComponents :: Map Entity [Component]
   , worldScore     :: Int
   , worldInputState :: InputState
