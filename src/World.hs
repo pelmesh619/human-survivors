@@ -14,10 +14,7 @@ import ComponentUtils
 handleWorldEvent :: WorldEvent -> World -> IO World
 handleWorldEvent (CustomAction func) world = return $ func world
 handleWorldEvent (CustomActionIO func) world = func world
-handleWorldEvent (DestroyEntity entity) world = return $ world
-  { worldEntities = filter (\x -> x /= entity) (worldEntities world)
-  , worldEntityComponents = Map.delete entity (worldEntityComponents world)
-  }
+handleWorldEvent (DestroyEntity entity) world = return $ removeEntity world entity
 handleWorldEvent EmptyEvent world = return $ world
 
 findTransformByEntity :: World -> Entity -> Maybe Component
@@ -35,8 +32,8 @@ findComponentsByEntity world entity = helper (Map.lookup entity $ worldEntityCom
     helper Nothing = []
     helper (Just components) = components
 
-removeComponentByEntity :: World -> Entity -> World
-removeComponentByEntity world entity = 
+removeEntity :: World -> Entity -> World
+removeEntity world entity = 
   world { worldEntityComponents = Map.delete entity (worldEntityComponents world) }
 
 findComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe Component
@@ -91,7 +88,6 @@ initWorld
 initWorld player components cameraEntity resolution targetDt lockFpsRef lockFpsRef2 = addComponents
   World
     { player = player
-    , worldEntities = []
     , worldEntityComponents = Map.empty
     , worldScore = 0
     , worldInputState = InputState [] (0, 0)
