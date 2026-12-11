@@ -282,10 +282,18 @@ oldUpdateWorld dt w = do
         ) (worldEntityComponents w5)
       newW = w5 { worldEntityComponents = newComponents }
 
-  handleWorldEvents (return newW) (mconcat $ mconcat $ Map.elems events)
+  let events' = mconcat $ mconcat $ Map.elems events
+  let newW' = foldr (\event w ->
+        case event of 
+          DestroyEntity entity -> w { worldEntityComponents = Map.delete entity $ worldEntityComponents w }
+          _ -> w ) newW events'
+
+  handleWorldEvents (return newW') (filter (not . isDestroyEntity) events') 
   where
     isTransform Component { componentData = TransformData _ _ } = True
     isTransform _ = False
+    isDestroyEntity (DestroyEntity _) = True
+    isDestroyEntity _ = False
     unzipMap :: Map Entity [(Component, [WorldEvent])] -> (Map Entity [Component], Map Entity [[WorldEvent]])
     unzipMap m = (Map.map (fmap fst) m, Map.map (fmap snd) m)
 
