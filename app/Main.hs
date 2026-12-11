@@ -24,6 +24,7 @@ import Transform
 import World
 import VectorMath
 import StringUtils
+import Enemies.Villager
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -173,6 +174,21 @@ updatePistolTimeComponent dt comp w =
       ] else []
     )
 
+spawnVillagerButtonComponent :: Entity -> Component
+spawnVillagerButtonComponent entity = Component
+  { componentEntity = entity
+  , componentData = HealthData 0
+  , componentPicture = NoPicture
+  , componentUpdate = updateSpawnVillagerButtonComponent
+  }
+
+updateSpawnVillagerButtonComponent dt comp w =
+  let HealthData timer = componentData comp
+      isShot = inputActionRightButton $ processInputState $ worldInputState w
+  in 
+    (comp { componentData = HealthData (if timer > 0 then timer - dt else if isShot then 0.1 else 0) }
+    , if timer <= 0 && isShot then [ CustomAction (\w -> spawnVillager w (getMousePositionInWorld w)) ] else []
+    )
 
 changeTPS :: Double -> World -> IO ()
 changeTPS tps world = do
@@ -313,6 +329,7 @@ main = do
         , targetRenderComponent (Entity 6 "Wall")
         , targetMovementComponent (Entity 7 "Wall") (Vector2 0 150) (Vector2 150 70)
         , targetRenderComponent (Entity 7 "Wall")
+        , spawnVillagerButtonComponent playerEntity
         ]
         (Entity 2 "Camera")
         resolution
