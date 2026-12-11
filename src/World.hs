@@ -78,7 +78,7 @@ initWorld
   -> [Component]
   -> Entity
   -> (Int, Int)
-  -> Double
+  -> IORef Double
   -> IORef Int
   -> IORef Double
   -> World

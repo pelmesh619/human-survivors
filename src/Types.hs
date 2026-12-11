@@ -95,7 +95,7 @@ instance Eq Component where
 data RenderFPS = RenderFPS
   { rFrames   :: !Int
   , rLastTime :: !Double
-  , rCurrent  :: !String
+  , rCurrent  :: !Double
   }
 
 data World = World
@@ -108,7 +108,7 @@ data World = World
   , timePassed :: !Double
   , worldEntityCounter :: Integer
   , screenResolution :: (Int, Int)
-  , targetDt :: Double
+  , targetDt :: !(IORef Double)
   , lastUpdate :: !Double
   , fpsFrames   :: !Int
   , fpsLastTime :: !Double

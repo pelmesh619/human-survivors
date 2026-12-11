@@ -87,8 +87,23 @@ render fpsRef w = do
   
   currentFps <- if elapsed >= fpsDisplayRefreshRate
     then do
-      let realFps = roundToStr 2 (fromIntegral newFrames / elapsed)
+      let !realFps = fromIntegral newFrames / elapsed
       writeIORef fpsRef (RenderFPS 0 now realFps)
+
+      if realFps <= 0.001 then return () else do
+        curDt     <- readIORef (targetDt w)
+        targetFps <- readIORef (lockFpsRef w)
+        let curCap = 1.0 / curDt
+            maxCap = fromIntegral targetFps
+
+        if curCap > realFps * 1.1 && realFps < maxCap
+          then do
+            let newCap = max 15.0 (realFps * 1.1)
+            changeTPS (1.0 / newCap) w
+          else if not (curCap < realFps * 1.05 && curCap < maxCap) then return () else do
+            let newCap = min maxCap (curCap * 1.15)
+            changeTPS (1.0 / newCap) w
+
       return realFps
     else do
       writeIORef fpsRef (fpsData { rFrames = newFrames })
@@ -158,22 +173,33 @@ updatePistolTimeComponent dt comp w =
       ] else []
     )
 
-changeFPS :: Int -> World -> IO World
+
+changeTPS :: Double -> World -> IO ()
+changeTPS tps world = do
+  writeIORef (lockFpsRef2 world) tps
+  return ()
+
+changeFPS :: Int -> World -> IO ()
 changeFPS fps world = do
   writeIORef (lockFpsRef world) fps
-  writeIORef (lockFpsRef2 world) (1 / fromIntegral fps)
-  return world { targetDt = 1 / fromIntegral fps }
+  return ()
+
+changeFPSandTPS :: Int -> World -> IO World
+changeFPSandTPS fps world = do
+  changeFPS fps world
+  changeTPS (1 / fromIntegral fps) world
+  return world
 
 handleEvent :: Event -> World -> IO World
-handleEvent (EventKey (SpecialKey KeyF1) Down _ _) world = changeFPS 10 world
-handleEvent (EventKey (SpecialKey KeyF2) Down _ _) world = changeFPS 20 world
-handleEvent (EventKey (SpecialKey KeyF3) Down _ _) world = changeFPS 30 world
-handleEvent (EventKey (SpecialKey KeyF4) Down _ _) world = changeFPS 45 world
-handleEvent (EventKey (SpecialKey KeyF5) Down _ _) world = changeFPS 60 world
-handleEvent (EventKey (SpecialKey KeyF6) Down _ _) world = changeFPS 90 world
-handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPS 120 world
-handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPS 144 world
-handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPS 1000 world
+handleEvent (EventKey (SpecialKey KeyF1) Down _ _) world = changeFPSandTPS 10 world
+handleEvent (EventKey (SpecialKey KeyF2) Down _ _) world = changeFPSandTPS 20 world
+handleEvent (EventKey (SpecialKey KeyF3) Down _ _) world = changeFPSandTPS 30 world
+handleEvent (EventKey (SpecialKey KeyF4) Down _ _) world = changeFPSandTPS 45 world
+handleEvent (EventKey (SpecialKey KeyF5) Down _ _) world = changeFPSandTPS 60 world
+handleEvent (EventKey (SpecialKey KeyF6) Down _ _) world = changeFPSandTPS 90 world
+handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPSandTPS 120 world
+handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPSandTPS 144 world
+handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPSandTPS 1000 world
 handleEvent (EventKey (Char '`') Down _ _) world = return world { debugMenu = not $ debugMenu world }
 handleEvent (EventKey key Down _ _) w =
   let wis = worldInputState w 
@@ -198,7 +224,7 @@ updateWorld _ w = do
   let !rawDt = now - lastUpdate w
       !clampedDt = min rawDt 0.25 
       !newAcc = accumulator w + clampedDt
-      !fixedDt = targetDt w
+  fixedDt <- readIORef $ targetDt w
 
   let !minFrameTime = if targetFps w > 0 then 1.0 / targetFps w else 0
   if minFrameTime > 0 && rawDt < minFrameTime
@@ -264,7 +290,7 @@ handleWorldEvents w (event:events) = handleWorldEvents (w >>= (handleWorldEvent 
 main :: IO ()
 main = do
   startTime <- getMonotonicTime
-  fpsRef <- newIORef (RenderFPS 0 startTime "0")
+  fpsRef <- newIORef (RenderFPS 0 startTime 0)
   
   lockFps <- newIORef 144
   lockFps2 <- newIORef (1 / 144)
@@ -290,7 +316,7 @@ main = do
         ]
         (Entity 2 "Camera")
         resolution
-        (1 / 144)
+        lockFps2
         lockFps
         lockFps2
 
@@ -299,7 +325,7 @@ main = do
     (makeColor 0.25 0.25 0.25 1)
     (lockFpsRef initialWorld)
     (lockFpsRef2 initialWorld)
-    initialWorld { timePassed = startTime }
+    initialWorld { timePassed = startTime, debugMenu = True }
     (render fpsRef)
     handleEvent
     updateWorld
