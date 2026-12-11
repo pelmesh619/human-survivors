@@ -5,6 +5,8 @@ module Types where
 
 import Data.Data
 import Data.IORef
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
 
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Interact
@@ -102,6 +104,7 @@ data World = World
   { player :: Player
   , worldEntities :: [Entity]
   , worldComponents :: [Component]
+  , worldEntityComponents :: Map Entity [Component]
   , worldScore     :: Int
   , worldInputState :: InputState
   , activeCamera :: Entity

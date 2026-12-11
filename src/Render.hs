@@ -2,6 +2,8 @@ module Render where
 
 import Data.Fixed (mod')
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
 
 import Graphics.Gloss
 
@@ -86,9 +88,9 @@ displayDebugRenderComponent entity = Component
                   , "TPS: " ++ (fpsDisplay w) ++ " / " ++ (roundToStr 2 (1 / targetTps))
                   ]
                 entityLines = map (
-                  \(i, ent) -> "  " ++ show i ++ ". Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
+                  \ent -> "Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
                     ++ ", " ++ show (countComponentsByEntity w ent) ++ "c"
-                  ) (zip [0..] (worldEntities w))
+                  ) (reverse $ Map.keys $ worldEntityComponents w)
                 
                 picture = mconcat $ map (
                     \(i, line) ->

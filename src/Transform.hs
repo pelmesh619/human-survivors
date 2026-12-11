@@ -8,11 +8,9 @@ transformComponent entity pos vel = Component
   { componentEntity = entity
   , componentData = TransformData pos vel
   , componentPicture = NoPicture
-  , componentUpdate = updateTransformComponent
+  , componentUpdate = \dt comp _ ->
+    let TransformData pos vel = componentData comp
+        newPosition = vel `mulVec` dt `addVec` pos
+    in (comp { componentData = TransformData newPosition vel }, [])
   }
-
-updateTransformComponent dt comp _ =
-  let TransformData pos vel = componentData comp
-      newPosition = vel `mulVec` dt `addVec` pos
-    in (transformComponent (componentEntity comp) newPosition vel, [])
 
