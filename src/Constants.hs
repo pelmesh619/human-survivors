@@ -10,7 +10,7 @@ mainCameraScale :: Float
 mainCameraScale = 1.5
 
 fpsDisplayRefreshRate :: Double
-fpsDisplayRefreshRate = 0.2
+fpsDisplayRefreshRate = 0.4
 
 tpsDisplayRefreshRate :: Float
 tpsDisplayRefreshRate = 0.2
