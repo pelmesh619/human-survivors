@@ -111,15 +111,17 @@ render fpsRef w = do
       return (rCurrent fpsData)
 
   let cameraPosition = getCameraPosition w
+      Just (CameraData filterFunc currentCameraScale) = findComponentDataByEntity w (activeCamera w) CameraData
       worldScorePic = translate (-280) 250 $ scale 0.2 0.2 $ color white $ text ("worldScore: " ++ show (worldScore w))
 
   let (interfacePicture, gameObjectsPicture) = 
-        partition (\Component { componentData = (RenderData _ _ interface) } -> interface) $ 
+        partition (\Component { componentData = (RenderData _ _ interface) } -> interface) $
         sortOn (\Component { componentData = (RenderData _ z _) } -> z) $
-        filter (not . isNoPicture . componentPicture)
+        filter (not . isNoPicture . componentPicture) $
+        filter (\Component { componentData = (RenderData layer _ _) } -> (runLayerFilter filterFunc) layer) $
         (findComponentsByComponentData w RenderData)
 
-      cameraRelative = scale mainCameraScale mainCameraScale . translateByVector (negVec cameraPosition)
+      cameraRelative = scale currentCameraScale currentCameraScale . translateByVector (negVec cameraPosition)
 
   (mconcat <$>) $ sequence $
     (map (\c -> fmap cameraRelative $ handlePicture c) $ gameObjectsPicture)
@@ -314,8 +316,9 @@ main = do
       playerEntity = Entity 3 "Player"
       initialWorld = initWorld
         Player { playerPosition = Vector2 0 0, score = 0 }
-        [transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
+        [ transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
         , followingCameraComponent cameraEntity playerEntity
+        , Component cameraEntity (CameraData (LayerFilter (\_ -> True)) mainCameraScale) NoPicture (\_ comp _ -> (comp, []))
         , playerTransformComponent playerEntity (Vector2 0 0) (Vector2 0 0)
         , (circleRenderComponent playerEntity (\_ -> cyan) 20) { componentData = RenderData "Player" 5 False }
         , gridRenderComponent (Entity 4 "Grid")
