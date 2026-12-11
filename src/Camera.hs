@@ -23,3 +23,8 @@ getCameraPosition :: World -> Position
 getCameraPosition world = 
   let Just (TransformData position _) = findComponentDataByEntity world (activeCamera world) TransformData
     in position
+
+getCameraScale :: World -> Float
+getCameraScale world = 
+  let Just (CameraData { cameraScale = cs }) = findComponentDataByEntity world (activeCamera world) CameraData
+    in cs
