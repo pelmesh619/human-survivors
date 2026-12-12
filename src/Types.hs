@@ -125,6 +125,7 @@ data WorldEvent
   = CustomAction (World -> World)
   | CustomActionIO (World -> IO World)
   | DestroyEntity Entity
+  | PlayerHit Entity
   | EmptyEvent
 
 data Scene = Scene { sceneComponents :: [Component] }
