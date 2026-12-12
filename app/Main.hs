@@ -332,10 +332,6 @@ smartSleep secondsToWait
       threadDelay microseconds
   | otherwise = return ()
 
-handleWorldEvents :: IO World -> [WorldEvent] -> IO World
-handleWorldEvents w [] = w
-handleWorldEvents w (event:events) = handleWorldEvents (w >>= (handleWorldEvent event)) events
-
 main :: IO ()
 main = do
   startTime <- getMonotonicTime
