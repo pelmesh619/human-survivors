@@ -295,12 +295,6 @@ oldUpdateWorld dt w = do
     unzipMap :: Map Entity [(Component, [WorldEvent])] -> (Map Entity [Component], Map Entity [[WorldEvent]])
     unzipMap m = (Map.map (fmap fst) m, Map.map (fmap snd) m)
 
-updateAISystem :: Float -> World -> IO World
-updateAISystem _ w = return w
-updateCollisionSystem :: Float -> World -> IO World
-updateCollisionSystem _ w = return w
-updateLifetimeSystem :: Float -> World -> IO World
-updateLifetimeSystem _ w = return w
 
 updateMovementSystem :: Float -> World -> IO World
 updateMovementSystem dt w =
