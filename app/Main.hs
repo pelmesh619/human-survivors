@@ -5,7 +5,7 @@ import Control.Concurrent (threadDelay)
 
 import Data.Fixed (mod')
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
-import Data.List (partition, sortOn)
+import Data.List (partition, sortOn, find)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 
@@ -27,6 +27,7 @@ import World
 import VectorMath
 import StringUtils
 import Enemies.Villager
+import Update
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -159,7 +160,7 @@ updatePistolTimeComponent dt comp w =
   let HealthData timer = componentData comp
       isShot = inputActionShoot $ processInputState $ worldInputState w
   in 
-    (comp { componentData = HealthData (if timer > 0 then timer - dt else if isShot then 1 else 0) }
+    (comp { componentData = HealthData (if timer > 0 then timer - dt else if isShot then 0 else 0) }
     , if timer <= 0 && isShot then 
       [ CustomActionIO
           (\w -> do
@@ -169,7 +170,7 @@ updatePistolTimeComponent dt comp w =
 
             return $ addComponents w 
               [ transformComponent bulletEntityName (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
-              , limitedTimeComponent bulletEntityName 3
+              , limitedTimeComponent bulletEntityName 10
               , circleRenderComponent bulletEntityName (\w -> greyN $ sin $ realToFrac $ timePassed w) 10
               ])
       ] else []
