@@ -28,7 +28,7 @@ data InputState = InputState
   , inputStateMouse :: (Float, Float)
   }
   deriving (Eq, Show)
-  
+
 data Entity = Entity
   { entityId :: Int
   , entityName :: String
@@ -59,6 +59,12 @@ instance Data LayerFilter where
 data CircleCollider = CircleCollider { circleColliderRadius :: Float, circleColliderOffset :: Vector2 Float }
   deriving (Eq, Show, Data, Typeable)
 
+data AIBehavior
+  = ChasePlayer
+  | FleePlayer
+  | StandStill
+  deriving (Eq, Show, Data, Typeable)
+
 data ComponentData
   = TransformData Position Velocity
   | HealthData Float
@@ -73,6 +79,9 @@ data ComponentData
   , cameraScale :: Float
   }
   | CircleColliderData CircleCollider
+  | AIData AIBehavior Float
+  | LifetimeData Float
+  | CollisionStateData Bool
   | NoData
   deriving (Eq, Show, Data, Typeable)
 
