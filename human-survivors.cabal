@@ -38,6 +38,7 @@ library
       VectorMath
       World
       Enemies.Villager
+      Update
   other-modules:
       Paths_human_survivors
   autogen-modules:

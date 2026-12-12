@@ -1,0 +1,232 @@
+module Update where
+
+import Data.List (find)
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
+
+import Types
+import VectorMath
+import World
+import World
+
+updateAISystem :: Float -> World -> IO World
+updateAISystem _ w =
+  return $ w
+    { worldEntityComponents =
+        Map.mapWithKey updateEntity (worldEntityComponents w)
+    }
+  where
+    targetPosition = playerPosition (player w)
+
+    updateEntity _ components =
+      case (find isAI components, find isTransform components) of
+        (Just aiComp, Just transformComp) ->
+          let AIData behavior speed = componentData aiComp
+              TransformData position velocity = componentData transformComp
+
+              direction = targetPosition `subVec` position
+
+              normalizedDirection = normalizeSafe direction
+
+              newVelocity =
+                case behavior of
+                  ChasePlayer ->
+                    normalizedDirection `mulVec` speed
+
+                  FleePlayer ->
+                    negVec normalizedDirection `mulVec` speed
+
+                  StandStill ->
+                    Vector2 0 0
+
+          in updateTransformVelocity newVelocity components
+
+        _ -> components
+
+    isAI Component
+      { componentData = AIData _ _
+      } = True
+    isAI _ = False
+
+    isTransform Component
+      { componentData = TransformData _ _
+      } = True
+    isTransform _ = False
+
+    updateTransformVelocity velocity components =
+      case break isTransform components of
+        (before, comp : after) ->
+          before ++
+            [comp
+              { componentData =
+                  case componentData comp of
+                    TransformData position _ ->
+                      TransformData position velocity
+                    other -> other
+              }
+            ] ++ after
+
+        _ -> components
+
+    normalizeSafe (Vector2 x y) =
+      let len = sqrt (x * x + y * y)
+      in if len < 0.0001
+           then Vector2 0 0
+           else Vector2 (x / len) (y / len)
+
+villagerAI entity =
+  Component
+    entity
+    (AIData FleePlayer 100)
+    NoPicture
+    (\_ comp _ -> (comp, []))
+
+guardAI entity =
+  Component
+    entity
+    (AIData ChasePlayer 150)
+    NoPicture
+    (\_ comp _ -> (comp, []))
+
+
+handleWorldEvents :: IO World -> [WorldEvent] -> IO World
+handleWorldEvents w [] = w
+handleWorldEvents w (event:events) = handleWorldEvents (w >>= (handleWorldEvent event)) events
+
+
+updateCollisionSystem :: Float -> World -> IO World
+updateCollisionSystem _ w = do
+  let results =
+        Map.mapWithKey checkEntity (worldEntityComponents w)
+
+      updatedComponents = Map.map fst results
+
+      events = concatMap snd (Map.elems results)
+
+      newWorld = w
+        { worldEntityComponents = updatedComponents
+        }
+
+  handleWorldEvents (return newWorld) events
+
+  where
+    playerRadius = 20
+
+    Vector2 px py = playerPosition (player w)
+
+    checkEntity entity components
+      | entityName entity == "Player" =
+          (components, [])
+
+      | otherwise =
+          case (find isCollider components, find isTransform components) of
+            (Just colliderComp, Just transformComp) ->
+              let CircleColliderData collider =
+                    componentData colliderComp
+
+                  TransformData position _ =
+                    componentData transformComp
+
+                  Vector2 ox oy =
+                    circleColliderOffset collider
+
+                  Vector2 x y = position
+
+                  dx = x + ox - px
+                  dy = y + oy - py
+
+                  radius =
+                    circleColliderRadius collider + playerRadius
+
+                  colliding =
+                    dx * dx + dy * dy <= radius * radius
+
+                  wasColliding =
+                    getCollisionState components
+
+                  newComponents =
+                    setCollisionState colliding entity components
+
+                  events =
+                    if colliding && not wasColliding
+                      then [PlayerHit entity]
+                      else []
+
+              in (newComponents, events)
+
+            _ -> (components, [])
+
+    isCollider Component
+      { componentData = CircleColliderData _
+      } = True
+    isCollider _ = False
+
+    isTransform Component
+      { componentData = TransformData _ _
+      } = True
+    isTransform _ = False
+
+    getCollisionState components =
+      case find isCollisionState components of
+        Just Component
+          { componentData = CollisionStateData state
+          } -> state
+
+        _ -> False
+
+    isCollisionState Component
+      { componentData = CollisionStateData _
+      } = True
+    isCollisionState _ = False
+
+    setCollisionState state entity components =
+      case break isCollisionState components of
+        (before, comp : after) ->
+          before ++
+            [comp { componentData = CollisionStateData state }]
+            ++ after
+
+        _ ->
+          components ++
+            [ Component
+                entity
+                (CollisionStateData state)
+                NoPicture
+                (\_ comp _ -> (comp, []))
+            ]
+
+updateLifetimeSystem :: Float -> World -> IO World
+updateLifetimeSystem dt w = do
+  let updatedComponents =
+        Map.map (map updateLifetime) (worldEntityComponents w)
+
+      expiredEntities =
+        [ entity
+        | (entity, components) <- Map.toList updatedComponents
+        , any isExpired components
+        ]
+
+      newWorld = w
+        { worldEntityComponents = updatedComponents
+        }
+
+      events = map DestroyEntity expiredEntities
+
+  handleWorldEvents (return newWorld) events
+
+  where
+    updateLifetime comp =
+      case componentData comp of
+        LifetimeData remaining ->
+          comp
+            { componentData =
+                LifetimeData (remaining - dt)
+            }
+
+        _ -> comp
+
+    isExpired comp =
+      case componentData comp of
+        LifetimeData remaining -> remaining <= 0
+        _ -> False
+
