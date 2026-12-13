@@ -138,6 +138,14 @@ data RenderFPS = RenderFPS
   , rCurrent  :: !Double
   }
 
+data PerformanceStats = PerformanceStats
+  { tpsFrames   :: !Int
+  , tpsLastTime :: !Double
+  , tpsDisplay  :: !Double
+  , fpsStats    :: IORef RenderFPS
+  , componentUpdateCalls :: Int
+  }
+
 data World = World
   { player :: Player
   , worldEntityComponents :: Map Entity EntityData
@@ -147,13 +155,9 @@ data World = World
   , timePassed :: !Double
   , worldEntityCounter :: Integer
   , screenResolution :: (Int, Int)
-  , targetDt :: !(IORef Double)
   , lastUpdate :: !Double
-  , fpsFrames   :: !Int
-  , fpsLastTime :: !Double
-  , fpsDisplay  :: !String
   , accumulator  :: !Double
-  , targetFps :: Double
+  , worldPerformanceStats :: PerformanceStats
   , lockFpsRef :: !(IORef Int)
   , lockFpsRef2 :: !(IORef Double)
   , debugMenu :: Bool

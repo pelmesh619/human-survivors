@@ -390,16 +390,18 @@ main = do
         ]
         (Entity 2 "Camera")
         resolution
-        lockFps2
         lockFps
         lockFps2
+        fpsRef
+
+  let initialWorld' = foldr (\_ w -> spawnVillager w (Vector2 0 0)) initialWorld [1..200]
 
   playIO
     (InWindow "Haskell 2D Starter" resolution (100, 100))
     (makeColor 0.25 0.25 0.25 1)
-    (lockFpsRef initialWorld)
-    (lockFpsRef2 initialWorld)
-    initialWorld { timePassed = startTime, debugMenu = True }
+    (lockFpsRef initialWorld')
+    (lockFpsRef2 initialWorld')
+    initialWorld' { timePassed = startTime, debugMenu = True }
     (render fpsRef)
     handleEvent
     updateWorld

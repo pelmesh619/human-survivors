@@ -106,11 +106,11 @@ initWorld
   -> [EntityData]
   -> Entity
   -> (Int, Int)
-  -> IORef Double
   -> IORef Int
   -> IORef Double
+  -> IORef RenderFPS
   -> World
-initWorld player entities cameraEntity resolution targetDt lockFpsRef lockFpsRef2 = addEntities
+initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderFpsRef = addEntities
   World
     { player = player
     , worldEntityComponents = Map.empty
@@ -120,13 +120,15 @@ initWorld player entities cameraEntity resolution targetDt lockFpsRef lockFpsRef
     , timePassed = 0
     , worldEntityCounter = 0
     , screenResolution = resolution
-    , targetDt = targetDt
     , lastUpdate = 0
-    , fpsFrames = 0
-    , fpsLastTime = 0
-    , fpsDisplay = "0"
+    , worldPerformanceStats = PerformanceStats
+      { tpsFrames   = 0
+      , tpsLastTime = 0
+      , tpsDisplay  = 0
+      , fpsStats    = renderFpsRef
+      , componentUpdateCalls = 0
+      }
     , accumulator = 0
-    , targetFps = 0
     , lockFpsRef = lockFpsRef
     , lockFpsRef2 = lockFpsRef2
     , debugMenu = False
@@ -138,8 +140,8 @@ initWorldWithComponents
   -> [Component]
   -> Entity
   -> (Int, Int)
-  -> IORef Double
   -> IORef Int
   -> IORef Double
+  -> IORef RenderFPS
   -> World
 initWorldWithComponents player components = initWorld player (map componentToNewEntity components)
