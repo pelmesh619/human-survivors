@@ -12,6 +12,9 @@ data InputAction = InputAction
   , inputActionShoot :: Bool
   , inputActionRightButton :: Bool
   , inputActionMouse :: (Float, Float)
+  , inputActionAbility1 :: Bool
+  , inputActionAbility2 :: Bool
+  , inputActionAbility3 :: Bool
   }
   deriving (Eq, Show)
 
@@ -21,6 +24,9 @@ processInputState inputState = InputAction
   , inputActionShoot = elem (MouseButton LeftButton) (pressedKeys inputState)
   , inputActionRightButton = elem (MouseButton RightButton) (pressedKeys inputState)
   , inputActionMouse = inputStateMouse inputState
+  , inputActionAbility1 = elem (Char 'q') (pressedKeys inputState)
+  , inputActionAbility2 = elem (Char 'e') (pressedKeys inputState)
+  , inputActionAbility3 = elem (Char 'r') (pressedKeys inputState)
   }
   where 
     vectorIf keys v = if any (\x -> elem x keys) (pressedKeys inputState) then v else zeroVector
