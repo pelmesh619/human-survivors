@@ -22,3 +22,9 @@ isComponentDataMadeWith ctor val = toConstr val == toConstr (dummy ctor :: Compo
 
 hasComponentData :: (DummyConstruct c ComponentData) => c -> Component -> Bool
 hasComponentData ctor comp = isComponentDataMadeWith ctor (componentData comp) 
+
+replaceComponent :: Component -> Component -> [Component] -> [Component]
+replaceComponent old new components =
+  case break (== old) components of
+    (before, _:after) -> before ++ new : after
+    _ -> components
