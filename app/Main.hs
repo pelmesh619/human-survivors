@@ -21,6 +21,7 @@ import Types
 import Player
 import Render
 import Constants
+import ComponentUtils
 import Camera
 import Transform
 import World
@@ -274,21 +275,22 @@ oldUpdateWorld dt w = do
   w3 <- updateMovementSystem dt w2
   w4 <- updateCollisionSystem dt w3
   w5 <- updateLifetimeSystem dt w4
+  (w', scriptEvents) <- updateScripts dt w5
 
   let (newEntities, events) = unzipMap $ (
           Map.map
           (\ed ->
             let compsAndEvents = map (
                   \comp ->
-                    if isTransform comp && (entityName $ componentEntity comp) /= "Player"
+                    if isManaged comp && (let name = entityName $ componentEntity comp in name /= "Player" && name /= "Wall")
                       then (comp, [])
-                      else (componentUpdate comp) dt comp w5
+                      else (componentUpdate comp) dt comp w'
                   ) $ entityComponents ed :: [(Component, [WorldEvent])]
             in (ed { entityComponents = map fst compsAndEvents }, mconcat $ map snd compsAndEvents) :: (EntityData, [WorldEvent]))
-        ) (worldEntityComponents w5)
-      newW = w5 { worldEntityComponents = newEntities }
+        ) (worldEntityComponents w')
+      newW = w' { worldEntityComponents = newEntities }
 
-  let events' = mconcat $ Map.elems events :: [WorldEvent]
+  let events' = scriptEvents ++ (mconcat $ Map.elems events) :: [WorldEvent]
   let newW' = foldr (\event w ->
         case event of 
           DestroyEntity entity -> w { worldEntityComponents = Map.delete entity $ worldEntityComponents w }
@@ -296,8 +298,12 @@ oldUpdateWorld dt w = do
 
   handleWorldEvents (return newW') (filter (not . isDestroyEntity) events') 
   where
-    isTransform Component { componentData = TransformData _ _ } = True
-    isTransform _ = False
+    isTransform = hasComponentData TransformData
+    isManaged comp = hasComponentData TransformData comp
+                  || hasComponentData LifetimeData comp
+                  || hasComponentData CircleColliderData comp
+                  || hasComponentData AIData comp
+                  || hasComponentData ScriptData comp
     isDestroyEntity (DestroyEntity _) = True
     isDestroyEntity _ = False
     unzipMap :: Map Entity (EntityData, [WorldEvent]) -> (Map Entity EntityData, Map Entity [WorldEvent])
@@ -316,6 +322,21 @@ updateMovementSystem dt w =
                 TransformData (pos `addVec` (vel `mulVec` dt)) vel
             }
         _ -> comp
+
+updateScripts :: Float -> World -> IO (World, [WorldEvent])
+updateScripts dt w = do
+  let entitiesAndEvents = Map.map (\ed -> update ed (entityComponents ed) []) (worldEntityComponents w)
+      (entities, events) = unzipMap entitiesAndEvents
+  return (w { worldEntityComponents = entities }, mconcat $ Map.elems events) 
+  where
+    update entityData [] worldEventsAcc = (entityData, worldEventsAcc)
+    update entityData (comp:comps) worldEventsAcc =
+      case componentData comp of
+        ScriptData _ (ComponentScript func) ->
+          let (newEntityData, worldEvents) = func dt comp entityData w
+          in update newEntityData comps (worldEventsAcc ++ worldEvents)
+        _ -> update entityData comps worldEventsAcc
+    unzipMap m = (Map.map fst m :: Map Entity EntityData, Map.map snd m :: Map Entity [WorldEvent])
 
 -- Run updates of the world for fixed dt
 -- Returns updated world, reminder of given time and updates count

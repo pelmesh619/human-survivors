@@ -63,6 +63,27 @@ instance Data LayerFilter where
   toConstr _ = layerFilterConstr
   dataTypeOf _ = layerFilterDataType
 
+newtype ComponentScript = ComponentScript { runComponentScript :: Float -> Component -> EntityData -> World -> (EntityData, [WorldEvent]) }
+  deriving (Typeable)
+
+instance Show ComponentScript where
+  show _ = "<ComponentScript>"
+
+instance Eq ComponentScript where
+  (==) _ _ = False
+
+componentScriptConstr :: Constr
+componentScriptConstr = mkConstr componentScriptDataType "ComponentScript" [] Prefix
+
+componentScriptDataType :: DataType
+componentScriptDataType = mkDataType "Types.ComponentScript" [componentScriptConstr]
+
+instance Data ComponentScript where
+  gfoldl _ z f = z f
+  gunfold _ _ _ = error "gunfold: cannot construct ComponentScript from Data"
+  toConstr _ = componentScriptConstr
+  dataTypeOf _ = componentScriptDataType
+
 data CircleCollider = CircleCollider { circleColliderRadius :: Float, circleColliderOffset :: Vector2 Float }
   deriving (Eq, Show, Data, Typeable)
 
@@ -89,6 +110,7 @@ data ComponentData
   | AIData AIBehavior Float
   | LifetimeData Float
   | CollisionStateData Bool
+  | ScriptData ComponentData ComponentScript
   | NoData
   deriving (Eq, Show, Data, Typeable)
 
