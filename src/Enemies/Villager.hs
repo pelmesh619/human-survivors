@@ -2,6 +2,7 @@ module Enemies.Villager where
 
 import Graphics.Gloss
 
+import Enemies.Enemy
 import Types
 import VectorMath
 import World
@@ -10,7 +11,7 @@ import Render
 villagerAIComponent :: Entity -> Float -> Component
 villagerAIComponent entity speed = Component
   { componentEntity = entity
-  , componentData = HealthData 0
+  , componentData = NoData
   , componentPicture = NoPicture
   , componentUpdate = updateVillagerAI speed
   }
@@ -88,14 +89,17 @@ spawnVillager w pos =
     { entityEntity = entity
     , entityComponents = 
       [ villagerMovementComponent entity pos
-      , let eid = entityId entity `mod` 3
+      , let eid = entityId entity `mod` 4
         in if eid == 0
           then villagerAIComponent entity 100
           else if eid == 1
           then villagerAI entity
-          else guardAI entity
+          else if eid == 1
+          then guardAI entity
+          else stupidAI entity
       , villagerRenderComponent entity
+      , Component entity (HealthData 25) NoPicture (\_ c _ -> (c, []))
       ]
-    , entityTags = ["Enemy"]
+    , entityTags = [enemyTag]
     }
       
