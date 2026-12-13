@@ -11,6 +11,7 @@ import Types
 import World
 import VectorMath
 import StringUtils
+import ComponentUtils
 
 screenTopLeftCorner :: World -> Vector2 Float
 screenTopLeftCorner w =
@@ -72,42 +73,45 @@ displayDebugRenderComponent entity = Component
   { componentEntity = entity
   , componentData = RenderData "Debug Menu" 9999 True
   , componentPicture = NoPicture
-  , componentUpdate =
-    (\dt comp w -> 
-      let picture = if not $ debugMenu w then NoPicture else DynamicPicture (\fpsRef _ -> do
-            fpsData <- readIORef fpsRef
-            targetFps <- readIORef (lockFpsRef2 w)
-            targetTps <- readIORef (lockFpsRef w)
-            let fps = rCurrent fpsData
-                topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
-                (screenX, screenY) = screenResolution w
-                lines = 
-                  [ "FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (roundToStr 2 (1 / targetFps))
-                  , "Components: " ++ (show $ length (worldComponents_ w))
-                  , "Screen: " ++ show screenX ++ "x" ++ show screenY
-                  , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
-                  , "dt: " ++ roundToStr 6 (dt)
-                  ]
-                entityLines = map (
-                  \ent -> "Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
-                    ++ ", " ++ show (countComponentsByEntity w ent) ++ "c"
-                  ) (reverse $ Map.keys $ worldEntityComponents w)
-                
-                picture = mconcat $ map (
-                    \(i, line) ->
-                      translateByVector (topLeftCorner `addVec` ((Vector2 0 (-40)) `mulVec` i)) $ 
-                      scale 0.2 0.2 $ color green $ text line
-                  ) (zip [0..] lines)
-                  ++ map (
-                    \(i, line) ->
-                      translateByVector (topLeftCorner `addVec` (Vector2 0 (-200)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
-                      scale 0.1 0.1 $ color green $ text line
-                  ) (zip [0..] entityLines)
-            
-            return picture
+  , componentUpdate = \dt comp w ->
+    let picture =
+          if not $ debugMenu w
+          then NoPicture
+          else DynamicPictureIO (
+            \w -> do
+              let fpsRef = fpsStats $ worldPerformanceStats w
+              fpsData <- readIORef fpsRef
+              targetFps <- readIORef (lockFpsRef2 w)
+              targetTps <- readIORef (lockFpsRef w)
+              let fps = rCurrent fpsData
+                  topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
+                  (screenX, screenY) = screenResolution w
+                  lines = 
+                    [ "FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (roundToStr 2 (1 / targetFps))
+                    , "Components: " ++ (show $ length (worldComponents_ w))
+                    , "Screen: " ++ show screenX ++ "x" ++ show screenY
+                    , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
+                    , "dt: " ++ roundToStr 6 (dt)
+                    ]
+                  entityLines = map (
+                    \ent -> "Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
+                      ++ ", " ++ show (countComponentsByEntity w ent) ++ "c"
+                    ) (reverse $ Map.keys $ worldEntityComponents w)
+                  
+                  picture = mconcat $ map (
+                      \(i, line) ->
+                        translateByVector (topLeftCorner `addVec` ((Vector2 0 (-40)) `mulVec` i)) $ 
+                        scale 0.2 0.2 $ color green $ text line
+                    ) (zip [0..] lines)
+                    ++ map (
+                      \(i, line) ->
+                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-200)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
+                        scale 0.1 0.1 $ color green $ text line
+                    ) (zip [0..] entityLines)
+              
+              return picture
             )
-      in (comp { componentPicture = picture }, [])
-    )
+    in (comp { componentPicture = picture }, [])
   }
 
 

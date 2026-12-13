@@ -164,9 +164,9 @@ explosionRenderComponent entity origin duration maxRadius =
 
     , componentData = RenderData "Effects" 20 False
 
-    , componentPicture = DynamicPicture $ \_ world ->
+    , componentPicture = DynamicPicture $ \world ->
         case Map.lookup entity (worldEntityComponents world) of
-          Nothing -> return mempty
+          Nothing -> mempty
 
           Just ed ->
             case find
@@ -199,11 +199,11 @@ explosionRenderComponent entity origin duration maxRadius =
                                   thickCircle radius 5
                               ]
 
-                    in return picture
+                    in picture
 
-                  _ -> return mempty
+                  _ -> mempty
 
-              Nothing -> return mempty
+              Nothing -> mempty
 
     , componentUpdate = componentNothingUpdate
     }

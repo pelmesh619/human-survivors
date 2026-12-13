@@ -120,7 +120,8 @@ data ComponentData
 
 data ComponentRenderer
   = StaticPicture Picture
-  | DynamicPicture (IORef RenderFPS -> World -> IO Picture)
+  | DynamicPicture (World -> Picture)
+  | DynamicPictureIO (World -> IO Picture)
   | NoPicture
 
 data Component = Component

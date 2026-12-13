@@ -136,7 +136,8 @@ render fpsRef w = do
     handlePicture :: Component -> IO Picture
     handlePicture Component { componentPicture = NoPicture } = return mempty
     handlePicture Component { componentPicture = (StaticPicture pic) } = return pic
-    handlePicture Component { componentPicture = DynamicPicture func } = func fpsRef w
+    handlePicture Component { componentPicture = DynamicPicture func } = return $ func w
+    handlePicture Component { componentPicture = DynamicPictureIO func } = func w
     isNoPicture :: ComponentRenderer -> Bool
     isNoPicture NoPicture = True
     isNoPicture _ = False
