@@ -68,7 +68,7 @@ data AIBehavior
 data ComponentData
   = TransformData Position Velocity
   | HealthData Float
-  | EntityData Entity
+  | StoreEntityData Entity
   | RenderData
   { renderLayer :: String
   , renderZ :: Int

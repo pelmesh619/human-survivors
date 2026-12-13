@@ -7,13 +7,13 @@ import World
 followingCameraComponent :: Entity -> Entity -> Component
 followingCameraComponent camera toFollow = Component
   { componentEntity = camera
-  , componentData = EntityData toFollow
+  , componentData = StoreEntityData toFollow
   , componentPicture = NoPicture
   , componentUpdate = followingCameraUpdate
   }
 
 followingCameraUpdate dt comp world =
-  let EntityData toFollow = componentData comp
+  let StoreEntityData toFollow = componentData comp
       Just (TransformData positionToFollow _) = findComponentDataByEntity world toFollow TransformData
     in (comp, [CustomAction (\w -> changeComponentDataByEntity w (componentEntity comp) TransformData 
       (\(TransformData pos _) -> TransformData pos ((positionToFollow `subVec` pos) `divVec` 0.5)))
