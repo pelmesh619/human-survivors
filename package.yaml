@@ -52,6 +52,8 @@ library:
     - VectorMath
     - World
     - Enemies.Villager
+    - Enemies.Enemy
+    - Abilities.BloodExplosion
     - Update
 
 executables:
