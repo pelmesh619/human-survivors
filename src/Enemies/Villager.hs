@@ -34,10 +34,7 @@ updateVillagerAI speed dt comp w =
 
       velocity = moveDirection `mulVec` speed
 
-      newComp = comp
-        { componentData = HealthData distance }
-
-  in (newComp, [
+  in (comp, [
       CustomAction $ \world ->
         changeComponentDataByEntity world (componentEntity comp) TransformData (\(TransformData pos _) -> TransformData pos velocity)
     ])
