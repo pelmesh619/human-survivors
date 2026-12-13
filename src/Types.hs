@@ -49,7 +49,7 @@ instance Show LayerFilter where
   show _ = "<LayerFilter>"
 
 instance Eq LayerFilter where
-  (==) _ _ = False
+  (==) _ _ = True
 
 layerFilterConstr :: Constr
 layerFilterConstr = mkConstr layerFilterDataType "LayerFilter" [] Prefix
@@ -70,7 +70,7 @@ instance Show ComponentScript where
   show _ = "<ComponentScript>"
 
 instance Eq ComponentScript where
-  (==) _ _ = False
+  (==) _ _ = True
 
 componentScriptConstr :: Constr
 componentScriptConstr = mkConstr componentScriptDataType "ComponentScript" [] Prefix
