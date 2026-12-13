@@ -13,19 +13,19 @@ villagerAI entity =
     entity
     (AIData FleePlayer 100)
     NoPicture
-    (\_ comp _ -> (comp, []))
+    componentNothingUpdate
 
 guardAI entity =
   Component
     entity
     (AIData ChasePlayer 150)
     NoPicture
-    (\_ comp _ -> (comp, []))
+    componentNothingUpdate
 
 stupidAI entity =
   Component
     entity
     (AIData StandStill 150)
     NoPicture
-    (\_ comp _ -> (comp, []))
+    componentNothingUpdate
 

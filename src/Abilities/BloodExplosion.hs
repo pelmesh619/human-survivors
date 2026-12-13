@@ -24,7 +24,7 @@ bloodExplosionComponent entity =
           (CooldownData 5 0)
           (ComponentScript bloodExplosionUpdate)
     , componentPicture = NoPicture
-    , componentUpdate = \_ comp _ -> (comp, [])
+    , componentUpdate = componentNothingUpdate
     }
 
 bloodExplosionUpdate
@@ -73,12 +73,12 @@ bloodExplosionUpdate dt comp ed world =
                     { componentEntity = e
                     , componentData = RenderData "Object" 0 True
                     , componentPicture = StaticPicture $ translate 100 100 $ circleSolid 20
-                    , componentUpdate = \_ comp _ -> (comp, [])}
+                    , componentUpdate = componentNothingUpdate}
                   , Component
                     { componentEntity = e
                     , componentData = LifetimeData 2
                     , componentPicture = NoPicture
-                    , componentUpdate = \_ comp _ -> (comp, [])}
+                    , componentUpdate = componentNothingUpdate}
                   ]
                 )]
             else []
@@ -205,7 +205,7 @@ explosionRenderComponent entity origin duration maxRadius =
 
               Nothing -> return mempty
 
-    , componentUpdate = \_ comp _ -> (comp, [])
+    , componentUpdate = componentNothingUpdate
     }
 
 spawnExplosionVisual :: Position -> World -> World
@@ -222,7 +222,7 @@ spawnExplosionVisual position world =
           entity
           (LifetimeData duration)
           NoPicture
-          (\_ comp _ -> (comp, []))
+          componentNothingUpdate
 
       , explosionRenderComponent
           entity

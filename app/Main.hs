@@ -335,7 +335,7 @@ main = do
         Player { playerPosition = Vector2 0 0, score = 0 }
         [ transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
         , followingCameraComponent cameraEntity playerEntity
-        , Component cameraEntity (CameraData (LayerFilter (\_ -> True)) mainCameraScale) NoPicture (\_ comp _ -> (comp, []))
+        , Component cameraEntity (CameraData (LayerFilter (\_ -> True)) mainCameraScale) NoPicture componentNothingUpdate
         , playerTransformComponent playerEntity (Vector2 0 0) (Vector2 0 0)
         , (circleRenderComponent playerEntity (\_ -> cyan) 20) { componentData = RenderData "Player" 5 False }
         , gridRenderComponent (Entity 4 "Grid")

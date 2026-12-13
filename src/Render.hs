@@ -51,7 +51,7 @@ gridRenderComponent entity = Component
         (map (\x -> line [(x, -500), (x, 500)]) [-500, -480 .. 500]) ++ 
         (map (\y -> line [(-500, y), (500, y)]) [-500, -480 .. 500])
       )
-  , componentUpdate = \_ comp _ -> (comp, [])
+  , componentUpdate = componentNothingUpdate
   }
 
 tpsCounterRenderComponent :: Entity -> String -> Float -> Double -> Double -> Component

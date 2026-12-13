@@ -179,7 +179,7 @@ updateCollisionSystem _ w = do
                 entity
                 (CollisionStateData state)
                 NoPicture
-                (\_ comp _ -> (comp, []))
+                componentNothingUpdate
             ]
 
 updateLifetimeSystem :: Float -> World -> IO World
@@ -225,5 +225,5 @@ limitedTimeComponent entity timer = Component
   { componentEntity = entity
   , componentData = LifetimeData timer
   , componentPicture = NoPicture
-  , componentUpdate = \_ comp _ -> (comp, [])
+  , componentUpdate = componentNothingUpdate
   }

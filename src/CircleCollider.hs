@@ -8,5 +8,5 @@ circleColliderComponent entity collider = Component
   { componentEntity = entity
   , componentData = CircleColliderData collider
   , componentPicture = NoPicture
-  , componentUpdate = \_ comp _ -> (comp, [])
+  , componentUpdate = componentNothingUpdate
   }

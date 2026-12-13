@@ -28,3 +28,6 @@ replaceComponent old new components =
   case break (== old) components of
     (before, _:after) -> before ++ new : after
     _ -> components
+
+componentNothingUpdate :: Float -> Component -> World -> (Component, [WorldEvent])
+componentNothingUpdate _ comp _ = (comp, [])
