@@ -28,6 +28,9 @@ import StringUtils
 import Enemies.Villager
 import Abilities.BloodExplosion
 import Update
+import UI.Cooldown
+import UI.HealthBar
+import Utils.Utils
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -116,7 +119,6 @@ render fpsRef w = do
 
   let cameraPosition = getCameraPosition w
       Just (CameraData filterFunc currentCameraScale) = findComponentDataByEntity w (activeCamera w) CameraData
-      worldScorePic = translate (-280) 250 $ scale 0.2 0.2 $ color white $ text ("worldScore: " ++ show (worldScore w))
 
   let (interfacePicture, gameObjectsPicture) = 
         partition (\Component { componentData = (RenderData _ _ interface) } -> interface) $
@@ -130,7 +132,6 @@ render fpsRef w = do
   (mconcat <$>) $ sequence $
     (map (\c -> fmap cameraRelative $ handlePicture c) $ gameObjectsPicture)
     ++ (map handlePicture $ interfacePicture)
-    ++ [return worldScorePic]
 
   where
     handlePicture :: Component -> IO Picture
@@ -330,11 +331,20 @@ main = do
   let cameraEntity = Entity 2 "Camera"
       playerEntity = Entity 3 "Player"
       initialWorld = initWorldWithComponents
-        Player { playerPosition = Vector2 0 0, score = 0 }
+        Player { playerPosition = Vector2 0 0, score = 0, playerEntityId = playerEntity }
         [ transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
         , followingCameraComponent cameraEntity playerEntity
         , Component cameraEntity (CameraData (LayerFilter (\_ -> True)) mainCameraScale) NoPicture componentNothingUpdate
+
+        , Component
+          playerEntity
+          (RenderData "UI" 100 True)
+          (DynamicPictureIO (\w -> do
+              displayText <- rightAlignedTextIO 0.2 ("Score: " ++ show (worldScore w))
+              return $ translateByVector (screenTopRightCorner w `addVec` (Vector2 (-30) (-40))) $ color white $ displayText))
+          componentNothingUpdate
         , playerTransformComponent playerEntity (Vector2 0 0) (Vector2 0 0)
+        , Component playerEntity (HealthData 40 100) NoPicture componentNothingUpdate
         , (circleRenderComponent playerEntity (\_ -> cyan) 20) { componentData = RenderData "Player" 5 False }
         , gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0
@@ -348,6 +358,13 @@ main = do
         , targetRenderComponent (Entity 7 "Wall")
         , spawnVillagerButtonComponent playerEntity
         , bloodExplosionComponent playerEntity
+        , cooldownUIComponent
+          (Entity 100 "BloodExplosionUI")
+          playerEntity
+          "BloodExplosion"
+          "Q"
+          (Vector2 (-100) (-280))
+        , healthBarUIComponent (Entity 101 "HealthBarUI") playerEntity
         ]
         (Entity 2 "Camera")
         resolution

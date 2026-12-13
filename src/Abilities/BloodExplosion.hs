@@ -14,6 +14,7 @@ import VectorMath
 import ComponentUtils
 import Render
 import Enemies.Enemy
+import Utils.Utils
 
 bloodExplosionComponent :: Entity -> Component
 bloodExplosionComponent entity =
@@ -135,20 +136,21 @@ bloodExplosion world = do
                                   _ -> c)
                               newComponents
 
-                      in ed { entityComponents = damagedComponents }
+                      in (ed { entityComponents = damagedComponents }, 1)
 
-                    else ed
+                    else (ed, 0)
 
-                _ -> ed
+                _ -> (ed, 0)
 
-            Nothing -> ed
+            Nothing -> (ed, 0)
 
-        else ed
+        else (ed, 0)
 
-  return $ spawnExplosionVisual origin world
-    { worldEntityComponents =
-        Map.map affectEntity (worldEntityComponents world)
-    }
+  let (entities, damagedEnemies) = unzipMap $ (Map.map affectEntity (worldEntityComponents world))
+
+  return $ spawnExplosionVisual origin $ changeComponentDataByEntity world
+    { worldEntityComponents = entities, worldScore = worldScore world + sum (Map.elems damagedEnemies)
+    } (playerEntityId $ player world) HealthData (\(HealthData hp totalHp) -> HealthData (min (hp + 5) totalHp) totalHp)
 
 
 explosionRenderComponent

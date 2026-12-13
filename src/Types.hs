@@ -21,6 +21,7 @@ type Rotation = Float
 data Player = Player
   { playerPosition :: Position
   , score     :: Int
+  , playerEntityId :: Entity
   }
 
 data InputState = InputState

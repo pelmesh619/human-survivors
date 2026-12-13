@@ -100,12 +100,12 @@ displayDebugRenderComponent entity = Component
                   
                   picture = mconcat $ map (
                       \(i, line) ->
-                        translateByVector (topLeftCorner `addVec` ((Vector2 0 (-40)) `mulVec` i)) $ 
+                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-60)) `addVec` ((Vector2 0 (-40)) `mulVec` i)) $ 
                         scale 0.2 0.2 $ color green $ text line
                     ) (zip [0..] lines)
                     ++ map (
                       \(i, line) ->
-                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-200)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
+                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-260)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
                         scale 0.1 0.1 $ color green $ text line
                     ) (zip [0..] entityLines)
               
