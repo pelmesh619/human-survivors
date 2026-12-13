@@ -32,8 +32,11 @@ findTransformDataByEntity world entity = (fmap componentData) $ findTransformByE
 findComponentsByComponentData :: (DummyConstruct c ComponentData) => World -> c -> [Component]
 findComponentsByComponentData world dataConstructor = filter (hasComponentData dataConstructor) (worldComponents_ world)
 
+findEntityDataByEntity :: World -> Entity -> Maybe EntityData
+findEntityDataByEntity world entity = Map.lookup entity $ worldEntityComponents world
+
 findComponentsByEntity :: World -> Entity -> [Component]
-findComponentsByEntity world entity = helper (Map.lookup entity $ worldEntityComponents world)
+findComponentsByEntity world entity = helper $ (fmap entityComponents) $ findEntityDataByEntity world entity
   where
     helper Nothing = []
     helper (Just components) = components
@@ -51,7 +54,13 @@ findComponentDataByEntity w e ctor = fmap componentData $ findComponentByEntity 
 changeComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (Component -> Component) -> World
 changeComponentByEntity w e ctor newComp = case findComponentByEntity w e ctor of
   (Just oldComponent) -> w
-    { worldEntityComponents = Map.adjust (map (\comp -> if comp /= oldComponent then comp else newComp comp)) e $ worldEntityComponents w }
+    { worldEntityComponents = 
+        Map.adjust
+          ( \ed -> ed { 
+              entityComponents = map (\comp -> if comp /= oldComponent then comp else newComp comp) $ entityComponents ed 
+              }
+          )
+          e $ worldEntityComponents w }
   Nothing -> w
 
 changeComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (ComponentData -> ComponentData) -> World
@@ -62,36 +71,46 @@ countComponentsByEntity :: World -> Entity -> Int
 countComponentsByEntity w e = helper (Map.lookup e $ worldEntityComponents w)
   where
     helper Nothing = 0
-    helper (Just components) = length components
+    helper (Just entityData) = length $ entityComponents entityData
 
 addItem :: Ord k => k -> v -> Map k [v] -> Map k [v]
 addItem k v = Map.insertWith (++) k [v]
 
-addComponents :: World -> [Component] -> World
-addComponents w comps = (w
-  { worldEntityCounter = foldr (max) (worldEntityCounter w) $ map (fromIntegral . entityId . componentEntity) comps
-  , worldEntityComponents = Map.unionWith (++) (worldEntityComponents w) $ Map.fromListWith (++) [(componentEntity comp, [comp]) | comp <- comps]
+addEntities :: World -> [EntityData] -> World
+addEntities w entities = (w
+  { worldEntityCounter = foldr (max) (worldEntityCounter w) $ map (fromIntegral . entityId . entityEntity) entities
+  , worldEntityComponents = Map.unionWith mergeEntities (worldEntityComponents w) $ Map.fromListWith mergeEntities [(entityEntity ent, ent) | ent <- entities]
   })
+  where mergeEntities x y = y { entityComponents = entityComponents x ++ entityComponents y }
 
 worldComponents_ :: World -> [Component]
-worldComponents_ w = mconcat $ Map.elems (worldEntityComponents w)
+worldComponents_ w = mconcat $ (map entityComponents) $ Map.elems (worldEntityComponents w)
+
+addEntity :: World -> EntityData -> World
+addEntity w entity = addEntities w [entity]
+
+componentToNewEntity :: Component -> EntityData
+componentToNewEntity comp = EntityData { entityEntity = componentEntity comp, entityComponents = [comp], entityTags = [] }
+
+addComponents :: World -> [Component] -> World
+addComponents w comps = addEntities w $ map componentToNewEntity comps
 
 addComponent :: World -> Component -> World
 addComponent w comp = addComponents w [comp]
 
 loadScene :: World -> Scene -> World
-loadScene w scene = addComponents w (sceneComponents scene)
+loadScene w scene = addEntities w (sceneEntities scene)
 
 initWorld
   :: Player
-  -> [Component]
+  -> [EntityData]
   -> Entity
   -> (Int, Int)
   -> IORef Double
   -> IORef Int
   -> IORef Double
   -> World
-initWorld player components cameraEntity resolution targetDt lockFpsRef lockFpsRef2 = addComponents
+initWorld player entities cameraEntity resolution targetDt lockFpsRef lockFpsRef2 = addEntities
   World
     { player = player
     , worldEntityComponents = Map.empty
@@ -112,4 +131,15 @@ initWorld player components cameraEntity resolution targetDt lockFpsRef lockFpsR
     , lockFpsRef2 = lockFpsRef2
     , debugMenu = False
     }
-  components
+  entities
+
+initWorldWithComponents
+  :: Player
+  -> [Component]
+  -> Entity
+  -> (Int, Int)
+  -> IORef Double
+  -> IORef Int
+  -> IORef Double
+  -> World
+initWorldWithComponents player components = initWorld player (map componentToNewEntity components)

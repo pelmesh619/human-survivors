@@ -275,13 +275,20 @@ oldUpdateWorld dt w = do
   w4 <- updateCollisionSystem dt w3
   w5 <- updateLifetimeSystem dt w4
 
-  let (newComponents, events) = unzipMap $ (
+  let (newEntities, events) = unzipMap $ (
           Map.map
-          (map (\comp -> if isTransform comp && (entityName $ componentEntity comp) /= "Player" then (comp, []) else (componentUpdate comp) dt comp w5))
+          (\ed ->
+            let compsAndEvents = map (
+                  \comp ->
+                    if isTransform comp && (entityName $ componentEntity comp) /= "Player"
+                      then (comp, [])
+                      else (componentUpdate comp) dt comp w5
+                  ) $ entityComponents ed :: [(Component, [WorldEvent])]
+            in (ed { entityComponents = map fst compsAndEvents }, mconcat $ map snd compsAndEvents) :: (EntityData, [WorldEvent]))
         ) (worldEntityComponents w5)
-      newW = w5 { worldEntityComponents = newComponents }
+      newW = w5 { worldEntityComponents = newEntities }
 
-  let events' = mconcat $ mconcat $ Map.elems events
+  let events' = mconcat $ Map.elems events :: [WorldEvent]
   let newW' = foldr (\event w ->
         case event of 
           DestroyEntity entity -> w { worldEntityComponents = Map.delete entity $ worldEntityComponents w }
@@ -293,13 +300,13 @@ oldUpdateWorld dt w = do
     isTransform _ = False
     isDestroyEntity (DestroyEntity _) = True
     isDestroyEntity _ = False
-    unzipMap :: Map Entity [(Component, [WorldEvent])] -> (Map Entity [Component], Map Entity [[WorldEvent]])
-    unzipMap m = (Map.map (fmap fst) m, Map.map (fmap snd) m)
+    unzipMap :: Map Entity (EntityData, [WorldEvent]) -> (Map Entity EntityData, Map Entity [WorldEvent])
+    unzipMap m = (Map.map fst m :: Map Entity EntityData, Map.map snd m :: Map Entity [WorldEvent])
 
 
 updateMovementSystem :: Float -> World -> IO World
 updateMovementSystem dt w =
-  return $ w { worldEntityComponents = Map.map (map move) (worldEntityComponents w) }
+  return $ w { worldEntityComponents = Map.map (\ed -> ed { entityComponents = map move $ entityComponents ed }) (worldEntityComponents w) }
   where
     move comp =
       case componentData comp of
@@ -343,7 +350,7 @@ main = do
 
   let cameraEntity = Entity 2 "Camera"
       playerEntity = Entity 3 "Player"
-      initialWorld = initWorld
+      initialWorld = initWorldWithComponents
         Player { playerPosition = Vector2 0 0, score = 0 }
         [ transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
         , followingCameraComponent cameraEntity playerEntity

@@ -18,7 +18,8 @@ updateAISystem _ w =
   where
     targetPosition = playerPosition (player w)
 
-    updateEntity _ components =
+    updateEntity _ entityData =
+      let components = entityComponents entityData in
       case (find isAI components, find isTransform components) of
         (Just aiComp, Just transformComp) ->
           let AIData behavior speed = componentData aiComp
@@ -39,9 +40,9 @@ updateAISystem _ w =
                   StandStill ->
                     Vector2 0 0
 
-          in updateTransformVelocity newVelocity components
+          in entityData { entityComponents = updateTransformVelocity newVelocity components }
 
-        _ -> components
+        _ -> entityData
 
     isAI Component
       { componentData = AIData _ _
@@ -114,11 +115,12 @@ updateCollisionSystem _ w = do
 
     Vector2 px py = playerPosition (player w)
 
-    checkEntity entity components
+    checkEntity entity entityData
       | entityName entity == "Player" =
-          (components, [])
+          (entityData, [])
 
       | otherwise =
+          let components = entityComponents entityData in
           case (find isCollider components, find isTransform components) of
             (Just colliderComp, Just transformComp) ->
               let CircleColliderData collider =
@@ -152,9 +154,9 @@ updateCollisionSystem _ w = do
                       then [PlayerHit entity]
                       else []
 
-              in (newComponents, events)
+              in (entityData { entityComponents = newComponents }, events)
 
-            _ -> (components, [])
+            _ -> (entityData, [])
 
     isCollider Component
       { componentData = CircleColliderData _
@@ -198,12 +200,12 @@ updateCollisionSystem _ w = do
 updateLifetimeSystem :: Float -> World -> IO World
 updateLifetimeSystem dt w = do
   let updatedComponents =
-        Map.map (map updateLifetime) (worldEntityComponents w)
+        Map.map (\ed -> ed { entityComponents = map updateLifetime $ entityComponents ed }) (worldEntityComponents w)
 
       expiredEntities =
         [ entity
-        | (entity, components) <- Map.toList updatedComponents
-        , any isExpired components
+        | (entity, entityData) <- Map.toList updatedComponents
+        , any isExpired $ entityComponents entityData
         ]
 
       newWorld = w

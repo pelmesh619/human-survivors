@@ -84,9 +84,13 @@ spawnVillager w pos =
         (fromIntegral $ worldEntityCounter w + 1)
         "Villager"
 
-  in addComponents w
+  in addEntity w EntityData
+    { entityEntity = entity
+    , entityComponents = 
       [ villagerMovementComponent entity pos
       , villagerAIComponent entity 100
       , villagerRenderComponent entity
       ]
-
+    , entityTags = ["Enemy"]
+    }
+      

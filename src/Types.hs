@@ -35,6 +35,13 @@ data Entity = Entity
   }
   deriving (Eq, Show, Ord, Data, Typeable)
 
+data EntityData = EntityData
+  { entityEntity :: Entity
+  , entityTags :: [String]
+  , entityComponents :: [Component]
+  }
+  deriving (Eq, Show)
+
 newtype LayerFilter = LayerFilter { runLayerFilter :: String -> Bool }
   deriving (Typeable)
 
@@ -111,7 +118,7 @@ data RenderFPS = RenderFPS
 
 data World = World
   { player :: Player
-  , worldEntityComponents :: Map Entity [Component]
+  , worldEntityComponents :: Map Entity EntityData
   , worldScore     :: Int
   , worldInputState :: InputState
   , activeCamera :: Entity
@@ -137,4 +144,4 @@ data WorldEvent
   | PlayerHit Entity
   | EmptyEvent
 
-data Scene = Scene { sceneComponents :: [Component] }
+data Scene = Scene { sceneEntities :: [EntityData] }
