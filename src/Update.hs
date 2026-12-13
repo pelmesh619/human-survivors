@@ -215,7 +215,7 @@ updateLifetimeSystem dt w = do
     isExpired comp =
       case componentData comp of
         LifetimeData remaining -> remaining <= 0
-        HealthData health -> health <= 0
+        HealthData health _ -> health <= 0
         _ -> False
 
 

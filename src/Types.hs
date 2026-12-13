@@ -95,7 +95,10 @@ data AIBehavior
 
 data ComponentData
   = TransformData Position Velocity
-  | HealthData Float
+  | HealthData
+  { currentHealth :: Float
+  , totalHealth :: Float
+  }
   | CooldownData
   { cooldownDuration :: Float
   , cooldownRemaining :: Float

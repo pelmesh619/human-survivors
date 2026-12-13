@@ -129,9 +129,9 @@ bloodExplosion world = do
                             map
                               (\c ->
                                 case componentData c of
-                                  HealthData hp ->
+                                  HealthData hp totalHp ->
                                     c { componentData =
-                                          HealthData (max 0 (hp - 30)) }
+                                          HealthData (max 0 (hp - 30)) totalHp }
                                   _ -> c)
                               newComponents
 

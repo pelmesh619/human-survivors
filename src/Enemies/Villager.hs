@@ -7,6 +7,7 @@ import Types
 import VectorMath
 import World
 import Render
+import ComponentUtils
 
 villagerAIComponent :: Entity -> Float -> Component
 villagerAIComponent entity speed = Component
@@ -98,7 +99,7 @@ spawnVillager w pos =
           then guardAI entity
           else stupidAI entity
       , villagerRenderComponent entity
-      , Component entity (HealthData 25) NoPicture (\_ c _ -> (c, []))
+      , Component entity (HealthData 25 25) NoPicture componentNothingUpdate
       ]
     , entityTags = [enemyTag]
     }
