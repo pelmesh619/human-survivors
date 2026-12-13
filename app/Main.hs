@@ -26,6 +26,7 @@ import World
 import VectorMath
 import StringUtils
 import Enemies.Villager
+import Abilities.BloodExplosion
 import Update
 
 resolution :: (Int, Int)
@@ -348,6 +349,7 @@ main = do
         , targetMovementComponent (Entity 7 "Wall") (Vector2 0 150) (Vector2 150 70)
         , targetRenderComponent (Entity 7 "Wall")
         , spawnVillagerButtonComponent playerEntity
+        , bloodExplosionComponent playerEntity
         ]
         (Entity 2 "Camera")
         resolution
@@ -358,7 +360,7 @@ main = do
   let initialWorld' = foldr (\_ w -> spawnVillager w (Vector2 0 0)) initialWorld [1..200]
 
   playIO
-    (InWindow "Haskell 2D Starter" resolution (100, 100))
+    (InWindow "Human Survivors" resolution (100, 100))
     (makeColor 0.25 0.25 0.25 1)
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
