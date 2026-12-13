@@ -289,8 +289,6 @@ oldUpdateWorld dt w = do
                   || hasComponentData ScriptData comp
     isDestroyEntity (DestroyEntity _) = True
     isDestroyEntity _ = False
-    unzipMap :: Map Entity (EntityData, [WorldEvent]) -> (Map Entity EntityData, Map Entity [WorldEvent])
-    unzipMap m = (Map.map fst m :: Map Entity EntityData, Map.map snd m :: Map Entity [WorldEvent])
 
 
 updateMovementSystem :: Float -> World -> IO World
@@ -319,7 +317,6 @@ updateScripts dt w = do
           let (newEntityData, worldEvents) = func dt comp entityData w
           in update newEntityData comps (worldEventsAcc ++ worldEvents)
         _ -> update entityData comps worldEventsAcc
-    unzipMap m = (Map.map fst m :: Map Entity EntityData, Map.map snd m :: Map Entity [WorldEvent])
 
 
 main :: IO ()

@@ -22,6 +22,7 @@ description: Please see the README on GitHub at <https://github.com/githubuser/h
 dependencies:
   - base >= 4.7 && < 5
   - containers
+  - GLUT
   - random
   - gloss
 
@@ -55,6 +56,9 @@ library:
     - Enemies.Enemy
     - Abilities.BloodExplosion
     - Update
+    - UI.Cooldown
+    - UI.HealthBar
+    - Utils.Utils
 
 executables:
   human-survivors-exe:
