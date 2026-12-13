@@ -193,20 +193,18 @@ updateSpawnVillagerButtonComponent dt comp w =
     , if timer <= 0 && isShot then [ CustomAction (\w -> spawnVillager w (getMousePositionInWorld w)) ] else []
     )
 
-changeTPS :: Double -> World -> IO ()
-changeTPS tps world = do
-  writeIORef (lockFpsRef2 world) tps
-  return ()
+changeTPS :: Int -> World -> IO ()
+changeTPS tps world =
+  writeIORef (lockFpsRef world) tps
 
 changeFPS :: Int -> World -> IO ()
-changeFPS fps world = do
-  writeIORef (lockFpsRef world) fps
-  return ()
+changeFPS fps world =
+  writeIORef (lockFpsRef2 world) (1 / fromIntegral fps)
 
 changeFPSandTPS :: Int -> World -> IO World
 changeFPSandTPS fps world = do
   changeFPS fps world
-  changeTPS (1 / fromIntegral fps) world
+  changeTPS fps world
   return world
 
 handleEvent :: Event -> World -> IO World

@@ -76,16 +76,16 @@ displayDebugRenderComponent entity = Component
     (\_ comp w -> 
       let picture = if not $ debugMenu w then NoPicture else DynamicPicture (\fpsRef _ -> do
             fpsData <- readIORef fpsRef
-            targetFps <- readIORef (lockFpsRef w)
-            targetTps <- readIORef (lockFpsRef2 w)
+            targetFps <- readIORef (lockFpsRef2 w)
+            targetTps <- readIORef (lockFpsRef w)
             let fps = rCurrent fpsData
                 topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
                 (screenX, screenY) = screenResolution w
                 lines = 
-                  [ "FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (show targetFps)
+                  [ "FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (roundToStr 2 (1 / targetFps))
                   , "Components: " ++ (show $ length (worldComponents_ w))
                   , "Screen: " ++ show screenX ++ "x" ++ show screenY
-                  , "TPS: " ++ (fpsDisplay w) ++ " / " ++ (roundToStr 2 (1 / targetTps))
+                  , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
                   ]
                 entityLines = map (
                   \ent -> "Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
