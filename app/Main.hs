@@ -140,28 +140,21 @@ render fpsRef w = do
     isNoPicture NoPicture = True
     isNoPicture _ = False
 
-limitedTimeComponent :: Entity -> Float -> Component
-limitedTimeComponent entity timer = Component
-  { componentEntity = entity
-  , componentData = LifetimeData timer
-  , componentPicture = NoPicture
-  , componentUpdate = \_ comp _ -> (comp, [])
-  }
 
 pistolComponent :: Entity -> Float -> Component
 pistolComponent entity timer = Component
   { componentEntity = entity
-  , componentData = HealthData timer
+  , componentData = CooldownData timer 0
   , componentPicture = NoPicture
   , componentUpdate = updatePistolTimeComponent
   }
 
 updatePistolTimeComponent dt comp w =
-  let HealthData timer = componentData comp
+  let (CooldownData duration cooldown) = componentData comp
       isShot = inputActionShoot $ processInputState $ worldInputState w
   in 
-    (comp { componentData = HealthData (if timer > 0 then timer - dt else if isShot then 0 else 0) }
-    , if timer <= 0 && isShot then 
+    (comp { componentData = CooldownData duration (if cooldown > 0 then cooldown - dt else if isShot then duration else 0) }
+    , if cooldown <= 0 && isShot then 
       [ CustomActionIO
           (\w -> do
             angle <- randomRIO (0.0, 2 * pi :: Float)
@@ -179,17 +172,17 @@ updatePistolTimeComponent dt comp w =
 spawnVillagerButtonComponent :: Entity -> Component
 spawnVillagerButtonComponent entity = Component
   { componentEntity = entity
-  , componentData = HealthData 0
+  , componentData = CooldownData 0.1 0
   , componentPicture = NoPicture
   , componentUpdate = updateSpawnVillagerButtonComponent
   }
 
 updateSpawnVillagerButtonComponent dt comp w =
-  let HealthData timer = componentData comp
+  let (CooldownData duration cooldown) = componentData comp
       isShot = inputActionRightButton $ processInputState $ worldInputState w
   in 
-    (comp { componentData = HealthData (if timer > 0 then timer - dt else if isShot then 0.1 else 0) }
-    , if timer <= 0 && isShot then [ CustomAction (\w -> spawnVillager w (getMousePositionInWorld w)) ] else []
+    (comp { componentData = CooldownData duration (if cooldown > 0 then cooldown - dt else if isShot then duration else 0) }
+    , if cooldown <= 0 && isShot then [ CustomAction (\w -> spawnVillager w (getMousePositionInWorld w)) ] else []
     )
 
 changeTPS :: Int -> World -> IO ()

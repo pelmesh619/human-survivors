@@ -215,5 +215,15 @@ updateLifetimeSystem dt w = do
     isExpired comp =
       case componentData comp of
         LifetimeData remaining -> remaining <= 0
+        HealthData health -> health <= 0
         _ -> False
 
+
+
+limitedTimeComponent :: Entity -> Float -> Component
+limitedTimeComponent entity timer = Component
+  { componentEntity = entity
+  , componentData = LifetimeData timer
+  , componentPicture = NoPicture
+  , componentUpdate = \_ comp _ -> (comp, [])
+  }

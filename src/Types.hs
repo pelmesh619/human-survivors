@@ -96,6 +96,10 @@ data AIBehavior
 data ComponentData
   = TransformData Position Velocity
   | HealthData Float
+  | CooldownData
+  { cooldownDuration :: Float
+  , cooldownRemaining :: Float
+  }
   | StoreEntityData Entity
   | RenderData
   { renderLayer :: String
