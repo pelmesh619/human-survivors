@@ -73,7 +73,7 @@ displayDebugRenderComponent entity = Component
   , componentData = RenderData "Debug Menu" 9999 True
   , componentPicture = NoPicture
   , componentUpdate =
-    (\_ comp w -> 
+    (\dt comp w -> 
       let picture = if not $ debugMenu w then NoPicture else DynamicPicture (\fpsRef _ -> do
             fpsData <- readIORef fpsRef
             targetFps <- readIORef (lockFpsRef2 w)
@@ -86,6 +86,7 @@ displayDebugRenderComponent entity = Component
                   , "Components: " ++ (show $ length (worldComponents_ w))
                   , "Screen: " ++ show screenX ++ "x" ++ show screenY
                   , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
+                  , "dt: " ++ roundToStr 6 (dt)
                   ]
                 entityLines = map (
                   \ent -> "Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
@@ -99,7 +100,7 @@ displayDebugRenderComponent entity = Component
                   ) (zip [0..] lines)
                   ++ map (
                     \(i, line) ->
-                      translateByVector (topLeftCorner `addVec` (Vector2 0 (-160)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
+                      translateByVector (topLeftCorner `addVec` (Vector2 0 (-200)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
                       scale 0.1 0.1 $ color green $ text line
                   ) (zip [0..] entityLines)
             
