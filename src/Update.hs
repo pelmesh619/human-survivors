@@ -75,21 +75,6 @@ updateAISystem _ w =
            then Vector2 0 0
            else Vector2 (x / len) (y / len)
 
-villagerAI entity =
-  Component
-    entity
-    (AIData FleePlayer 100)
-    NoPicture
-    (\_ comp _ -> (comp, []))
-
-guardAI entity =
-  Component
-    entity
-    (AIData ChasePlayer 150)
-    NoPicture
-    (\_ comp _ -> (comp, []))
-
-
 handleWorldEvents :: IO World -> [WorldEvent] -> IO World
 handleWorldEvents w [] = w
 handleWorldEvents w (event:events) = handleWorldEvents (w >>= (handleWorldEvent event)) events
