@@ -54,20 +54,6 @@ villagerMovementComponent entity position = Component
   }
 
 
-villagerAI entity =
-  Component
-    entity
-    (AIData FleePlayer 100)
-    NoPicture
-    (\_ comp _ -> (comp, []))
-
-guardAI entity =
-  Component
-    entity
-    (AIData ChasePlayer 150)
-    NoPicture
-    (\_ comp _ -> (comp, []))
-
 villagerRenderComponent :: Entity -> Component
 villagerRenderComponent entity = Component
   { componentEntity = entity
