@@ -54,6 +54,20 @@ villagerMovementComponent entity position = Component
   }
 
 
+villagerAI entity =
+  Component
+    entity
+    (AIData FleePlayer 100)
+    NoPicture
+    (\_ comp _ -> (comp, []))
+
+guardAI entity =
+  Component
+    entity
+    (AIData ChasePlayer 150)
+    NoPicture
+    (\_ comp _ -> (comp, []))
+
 villagerRenderComponent :: Entity -> Component
 villagerRenderComponent entity = Component
   { componentEntity = entity
@@ -88,7 +102,12 @@ spawnVillager w pos =
     { entityEntity = entity
     , entityComponents = 
       [ villagerMovementComponent entity pos
-      , villagerAIComponent entity 100
+      , let eid = entityId entity `mod` 3
+        in if eid == 0
+          then villagerAIComponent entity 100
+          else if eid == 1
+          then villagerAI entity
+          else guardAI entity
       , villagerRenderComponent entity
       ]
     , entityTags = ["Enemy"]
