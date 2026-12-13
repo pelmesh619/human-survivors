@@ -1,8 +1,6 @@
 {-# LANGUAGE BangPatterns #-}
 module Main (main) where
 
-import Control.Concurrent (threadDelay)
-
 import Data.Fixed (mod')
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.List (partition, sortOn, find)
@@ -83,6 +81,9 @@ targetMovementComponent entity position velocity = Component
     )
   }
 
+maxUpdateTPS :: Int
+maxUpdateTPS = 1000
+
 render :: IORef RenderFPS -> World -> IO Picture
 render fpsRef w = do
   now <- getMonotonicTime
@@ -90,26 +91,24 @@ render fpsRef w = do
   let elapsed = now - rLastTime fpsData
       newFrames = rFrames fpsData + 1
   
+  -- dynamic lock for TPS helps to balance CPU core between render and update calls
   currentFps <- if elapsed >= fpsDisplayRefreshRate
     then do
       let !realFps = fromIntegral newFrames / elapsed
-      writeIORef fpsRef (RenderFPS 0 now realFps)
 
-      if realFps <= 0.001 then return () else do
-        curDt     <- readIORef (targetDt w)
-        targetFps <- readIORef (lockFpsRef w)
-        let curCap = 1.0 / curDt
-            maxCap = fromIntegral targetFps
+          !smoothedFps =
+            if rCurrent fpsData <= 0
+              then realFps
+              else rCurrent fpsData * 0.8 + realFps * 0.2
 
-        if curCap > realFps * 1.1 && realFps < maxCap
-          then do
-            let newCap = max 15.0 (realFps * 1.1)
-            changeTPS (1.0 / newCap) w
-          else if not (curCap < realFps * 1.05 && curCap < maxCap) then return () else do
-            let newCap = min maxCap (curCap * 1.15)
-            changeTPS (1.0 / newCap) w
+          !targetTPS =
+            min maxUpdateTPS
+              (max 1 (ceiling (smoothedFps * 1.02)))
 
-      return realFps
+      writeIORef fpsRef (RenderFPS 0 now smoothedFps)
+      writeIORef (lockFpsRef w) targetTPS
+
+      return smoothedFps
     else do
       writeIORef fpsRef (fpsData { rFrames = newFrames })
       return (rCurrent fpsData)
@@ -236,34 +235,25 @@ handleInput dt w = let inputAction = processInputState (worldInputState w)
 
 
 updateWorld :: Float -> World -> IO World
-updateWorld _ w = do
+updateWorld dt w = do
+  let !dt' = min dt 0.25
+  w' <- oldUpdateWorld dt' w
   now <- getMonotonicTime
-  let !rawDt = now - lastUpdate w
-      !clampedDt = min rawDt 0.25 
-      !newAcc = accumulator w + clampedDt
-  fixedDt <- readIORef $ targetDt w
 
-  let !minFrameTime = if targetFps w > 0 then 1.0 / targetFps w else 0
-  if minFrameTime > 0 && rawDt < minFrameTime
-    then do
-      smartSleep (minFrameTime - rawDt)
-      return w
-    else do
-      let !elapsed = now - fpsLastTime w
-          (frames', lastTime', display') =
-            if elapsed >= fpsDisplayRefreshRate
-              then (0, now, roundToStr 2 (fromIntegral (fpsFrames w) / elapsed))
-              else (fpsFrames w, fpsLastTime w, fpsDisplay w)
+  let !elapsed = now - (tpsLastTime $ worldPerformanceStats w)
+      (frames', lastTime', display') =
+        if elapsed >= fpsDisplayRefreshRate
+          then (0, now, fromIntegral (tpsFrames $ worldPerformanceStats w) / elapsed)
+          else (tpsFrames $ worldPerformanceStats w, tpsLastTime $ worldPerformanceStats w, tpsDisplay $ worldPerformanceStats w)
 
-      (wAfterTicks, remainingAcc, ticksExecuted) <- runFixedUpdates w newAcc fixedDt 0
-
-      return $ wAfterTicks
-        { lastUpdate  = now
-        , accumulator = remainingAcc
-        , fpsFrames   = frames' + ticksExecuted
-        , fpsLastTime = lastTime'
-        , fpsDisplay  = display'
-        }
+  return $ w'
+    { timePassed = timePassed w + realToFrac dt'
+    , worldPerformanceStats = (worldPerformanceStats w)
+      { tpsFrames = frames' + 1
+      , tpsLastTime = lastTime'
+      , tpsDisplay = display'
+      }
+    }
 
 
 oldUpdateWorld :: Float -> World -> IO World
@@ -336,28 +326,6 @@ updateScripts dt w = do
         _ -> update entityData comps worldEventsAcc
     unzipMap m = (Map.map fst m :: Map Entity EntityData, Map.map snd m :: Map Entity [WorldEvent])
 
--- Run updates of the world for fixed dt
--- Returns updated world, reminder of given time and updates count
-runFixedUpdates :: World -> Double -> Double -> Int -> IO (World, Double, Int)
-runFixedUpdates w acc fixedDt count
-  | acc < fixedDt = return (w, acc, count)
-  | otherwise = do
-    let !dt = realToFrac fixedDt
-    newWorld <- oldUpdateWorld dt w
-    runFixedUpdates
-      newWorld { timePassed = timePassed w + fixedDt }
-      (acc - fixedDt)
-      fixedDt
-      (count + 1)
-
-
-smartSleep :: Double -> IO ()
-smartSleep secondsToWait
-  | secondsToWait <= 0 = return ()
-  | secondsToWait > 0.002 = do
-      let microseconds = floor ((secondsToWait - 0.0015) * 1e6)
-      threadDelay microseconds
-  | otherwise = return ()
 
 main :: IO ()
 main = do
