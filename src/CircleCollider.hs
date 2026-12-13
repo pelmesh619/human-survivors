@@ -1,7 +1,7 @@
 module CircleCollider where
 
 import Types
-import VectorMath
+import ComponentUtils
 
 circleColliderComponent :: Entity -> CircleCollider -> Component
 circleColliderComponent entity collider = Component

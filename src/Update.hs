@@ -7,7 +7,7 @@ import qualified Data.Map.Strict as Map
 import Types
 import VectorMath
 import World
-import World
+import ComponentUtils
 
 updateAISystem :: Float -> World -> IO World
 updateAISystem _ w =

@@ -1,6 +1,7 @@
 module Enemies.Enemy where
 
 import Types
+import ComponentUtils
 
 enemyTag :: String
 enemyTag = "Enemy"
