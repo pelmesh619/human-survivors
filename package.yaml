@@ -59,6 +59,7 @@ library:
     - UI.Cooldown
     - UI.HealthBar
     - Utils.Utils
+    - Weapons.Pistol
 
 executables:
   human-survivors-exe:

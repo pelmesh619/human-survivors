@@ -44,7 +44,9 @@ library
       UI.Cooldown
       UI.HealthBar
       Utils.Utils
+      Weapons.Pistol
   other-modules:
+      Weapons.Autopistol
       Paths_human_survivors
   autogen-modules:
       Paths_human_survivors
