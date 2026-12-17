@@ -134,11 +134,11 @@ render fpsRef w = do
     ++ (map handlePicture $ interfacePicture)
 
   where
-    handlePicture :: Component -> IO Picture
-    handlePicture Component { componentPicture = NoPicture } = return mempty
-    handlePicture Component { componentPicture = (StaticPicture pic) } = return pic
-    handlePicture Component { componentPicture = DynamicPicture func } = return $ func w
-    handlePicture Component { componentPicture = DynamicPictureIO func } = func w
+    handlePicture :: Float -> Component -> IO Picture
+    handlePicture _ Component { componentPicture = NoPicture } = return mempty
+    handlePicture _ Component { componentPicture = (StaticPicture pic) } = return pic
+    handlePicture px Component { componentPicture = DynamicPicture func } = return $ func w px
+    handlePicture px Component { componentPicture = DynamicPictureIO func } = func w px
     isNoPicture :: ComponentRenderer -> Bool
     isNoPicture NoPicture = True
     isNoPicture _ = False
@@ -310,7 +310,7 @@ main = do
         , Component
           playerEntity
           (RenderData "UI" 100 True)
-          (DynamicPictureIO (\w -> do
+          (DynamicPictureIO (\w _ -> do
               displayText <- rightAlignedTextIO 0.2 ("Score: " ++ show (worldScore w))
               return $ translateByVector (screenTopRightCorner w `addVec` (Vector2 (-30) (-40))) $ color white $ displayText))
           componentNothingUpdate

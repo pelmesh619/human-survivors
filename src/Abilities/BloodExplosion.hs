@@ -166,7 +166,7 @@ explosionRenderComponent entity origin duration maxRadius =
 
     , componentData = RenderData "Effects" 20 False
 
-    , componentPicture = DynamicPicture $ \world ->
+    , componentPicture = DynamicPicture $ \world _ ->
         case Map.lookup entity (worldEntityComponents world) of
           Nothing -> mempty
 

@@ -78,7 +78,7 @@ displayDebugRenderComponent entity = Component
           if not $ debugMenu w
           then NoPicture
           else DynamicPictureIO (
-            \w -> do
+            \w _ -> do
               let fpsRef = fpsStats $ worldPerformanceStats w
               fpsData <- readIORef fpsRef
               targetFps <- readIORef (lockFpsRef2 w)

@@ -19,7 +19,7 @@ healthBarUIComponent uiEntity owner =
   Component
     { componentEntity = uiEntity
     , componentData = RenderData "UI" 100 True
-    , componentPicture = DynamicPictureIO $ \world ->
+    , componentPicture = DynamicPictureIO $ \world _ ->
       case findComponentDataByEntity world owner HealthData of
         Just (HealthData hp totalHp) -> drawHealthBar world hp totalHp
         _ -> drawHealthBar world 0 0

@@ -124,8 +124,8 @@ data ComponentData
 
 data ComponentRenderer
   = StaticPicture Picture
-  | DynamicPicture (World -> Picture)
-  | DynamicPictureIO (World -> IO Picture)
+  | DynamicPicture (World -> Float -> Picture)
+  | DynamicPictureIO (World -> Float -> IO Picture)
   | NoPicture
 
 data Component = Component

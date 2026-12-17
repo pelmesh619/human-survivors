@@ -24,7 +24,7 @@ cooldownUIComponent uiEntity owner abilityName hotkey position =
     { componentEntity = uiEntity
     , componentData = RenderData "UI" 100 True
 
-    , componentPicture = DynamicPicture $ \world ->
+    , componentPicture = DynamicPicture $ \world _ ->
         let cooldown =
               findCooldown owner abilityName world
 
