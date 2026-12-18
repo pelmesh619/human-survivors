@@ -27,7 +27,10 @@ loadSprites = helper spriteList emptySpritePool
     helper :: [String] -> SpritePool -> IO SpritePool
     helper [] pool = return pool
     helper (s:ss) pool = do
-      (Just sprite) <- loadJuicyPNG (spritesRoot ++ "/" ++ s ++ ".png")
-      let newPool = pool { sprites = Map.insert s sprite (sprites pool) }
-      helper ss newPool
+      maybeSprite <- loadJuicyPNG (spritesRoot ++ "/" ++ s ++ ".png")
+      case maybeSprite of
+        (Just sprite) -> do
+          let newPool = pool { sprites = Map.insert s sprite (sprites pool) }
+          helper ss newPool
+        _ -> return pool
 

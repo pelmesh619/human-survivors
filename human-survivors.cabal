@@ -6,7 +6,7 @@ cabal-version: 2.2
 
 name:           human-survivors
 version:        0.1.0.0
-description:    Please see the README on GitHub at <https://github.com/githubuser/human-survivors#readme>
+description:    Please see the README on GitHub at <https://github.com/pelmesh619/human-survivors#readme>
 homepage:       https://github.com/pelmesh619/human-survivors#readme
 bug-reports:    https://github.com/pelmesh619/human-survivors/issues
 author:         pelmeshke
