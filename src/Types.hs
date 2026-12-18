@@ -24,6 +24,7 @@ data Player = Player
   { playerPosition :: Position
   , score     :: Int
   , playerEntityId :: Entity
+  , playerDirection :: Int -- 1 for right, -1 for left
   }
 
 data InputState = InputState

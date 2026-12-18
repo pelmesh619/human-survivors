@@ -328,6 +328,20 @@ updateScripts dt w = do
         _ -> update entityData comps worldEventsAcc
 
 
+playerRenderComponent :: Entity -> String -> Component
+playerRenderComponent entity spriteName = Component
+  { componentEntity = entity
+  , componentData = RenderData "Player" 5 False
+  , componentPicture = DynamicPicture (
+    \w _ ->
+      let Just (TransformData pos _) = findTransformDataByEntity w entity
+      in case getSprite w spriteName of
+          Just pic -> translateByVector pos $ scale (fromIntegral $ playerDirection $ player w) 1 $ pic
+          Nothing  -> mempty
+    )
+  , componentUpdate = componentNothingUpdate
+  }
+
 main :: IO ()
 main = do
   startTime <- getMonotonicTime
@@ -341,7 +355,7 @@ main = do
   let cameraEntity = Entity 2 "Camera"
       playerEntity = Entity 3 "Player"
       initialWorld = initWorldWithComponents
-        Player { playerPosition = Vector2 0 0, score = 0, playerEntityId = playerEntity }
+        Player { playerPosition = Vector2 0 0, score = 0, playerEntityId = playerEntity, playerDirection = 1 }
         [ transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
         , followingCameraComponent cameraEntity playerEntity
         , Component cameraEntity (CameraData (LayerFilter (\_ -> True)) mainCameraScale) NoPicture componentNothingUpdate
@@ -379,7 +393,7 @@ main = do
           componentNothingUpdate
         , playerTransformComponent playerEntity (Vector2 0 0) (Vector2 0 0)
         , Component playerEntity (HealthData 40 100) NoPicture componentNothingUpdate
-        , (spriteRenderComponent playerEntity "vampire") { componentData = RenderData "Player" 5 False }
+        , playerRenderComponent playerEntity "vampire"
         , gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0
         , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
