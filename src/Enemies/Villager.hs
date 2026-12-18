@@ -8,6 +8,7 @@ import VectorMath
 import World
 import Render
 import ComponentUtils
+import CircleCollider
 
 villagerAIComponent :: Entity -> Float -> Component
 villagerAIComponent entity speed = Component
@@ -97,7 +98,8 @@ spawnVillager w pos =
           else stupidAI entity
       , villagerRenderComponent entity
       , Component entity (HealthData 25 25) NoPicture componentNothingUpdate
+      , circleColliderComponent entity (CircleCollider 12 zeroVector)
       ]
     , entityTags = [enemyTag]
     }
-      
+
