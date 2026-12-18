@@ -33,6 +33,7 @@ import UI.Cooldown
 import UI.HealthBar
 import Utils.Utils
 import Weapons.Pistol
+import SpritePool
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -335,6 +336,8 @@ main = do
   lockFps <- newIORef 144
   lockFps2 <- newIORef (1 / 144)
 
+  spritePool <- loadSprites
+
   let cameraEntity = Entity 2 "Camera"
       playerEntity = Entity 3 "Player"
       initialWorld = initWorldWithComponents
@@ -411,7 +414,7 @@ main = do
     (makeColor 0.25 0.25 0.25 1)
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
-    initialWorld' { timePassed = startTime, debugMenu = True }
+    initialWorld' { timePassed = startTime, debugMenu = True, worldSpritePool = spritePool }
     (render fpsRef)
     handleEvent
     updateWorld

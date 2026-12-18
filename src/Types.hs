@@ -11,6 +11,8 @@ import qualified Data.Map.Strict as Map
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Interact
 
+import SpritePool
+
 data Vector2 a = Vector2 a a
   deriving (Eq, Show, Data, Typeable, Ord)
 
@@ -175,6 +177,7 @@ data World = World
   , lockFpsRef :: !(IORef Int)
   , lockFpsRef2 :: !(IORef Double)
   , debugMenu :: Bool
+  , worldSpritePool :: SpritePool
   }
 
 data WorldEvent 

@@ -8,8 +8,11 @@ import Data.Containers.ListUtils (nubOrd)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 
+import Graphics.Gloss
+
 import Types
 import ComponentUtils
+import SpritePool
 
 handleWorldEvent :: WorldEvent -> World -> IO World
 handleWorldEvent (CustomAction func) world = return $ func world
@@ -132,6 +135,7 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
     , lockFpsRef = lockFpsRef
     , lockFpsRef2 = lockFpsRef2
     , debugMenu = False
+    , worldSpritePool = emptySpritePool
     }
   entities
 
@@ -145,3 +149,7 @@ initWorldWithComponents
   -> IORef RenderFPS
   -> World
 initWorldWithComponents player components = initWorld player (map componentToNewEntity components)
+
+getSprite :: World -> String -> Maybe Picture
+getSprite w spriteName = Map.lookup spriteName $ sprites $ worldSpritePool w
+
