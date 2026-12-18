@@ -252,7 +252,7 @@ updateWorld dt w = do
 
   return $ w'
     { timePassed = timePassed w + realToFrac dt'
-    , worldPerformanceStats = (worldPerformanceStats w)
+    , worldPerformanceStats = (worldPerformanceStats w')
       { tpsFrames = frames' + 1
       , tpsLastTime = lastTime'
       , tpsDisplay = display'
@@ -262,33 +262,38 @@ updateWorld dt w = do
 
 oldUpdateWorld :: Float -> World -> IO World
 oldUpdateWorld dt w = do
-  let w1 = handleInput dt w
-  w2 <- updateAISystem dt w1
-  w3 <- updateMovementSystem dt w2
-  w4 <- updateCollisionSystem dt w3
-  w5 <- updateLifetimeSystem dt w4
-  (w', scriptEvents) <- updateScripts dt w5
+  (w1, s1) <- timeWorld "update input      " $ return $ handleInput dt w
+  (w2, s2) <- timeWorld "update AI         " $ updateAISystem dt w1
+  (w3, s3) <- timeWorld "update movement   " $ updateMovementSystem dt w2
+  (w4, s4) <- timeWorld "update collisions " $ updateCollisionSystem dt w3
+  (w5, s5) <- timeWorld "update lifetime   " $ updateLifetimeSystem dt w4
+  (w', scriptEvents, s6) <- timeWorldWithSmth "update scripts    " $ updateScripts dt w5
 
-  let (newEntities, events) = unzipMap $ (
-          Map.map
-          (\ed ->
-            let compsAndEvents = map (
-                  \comp ->
-                    if isManaged comp && (let name = entityName $ componentEntity comp in name /= "Player" && name /= "Wall")
-                      then (comp, [])
-                      else (componentUpdate comp) dt comp w'
-                  ) $ entityComponents ed :: [(Component, [WorldEvent])]
-            in (ed { entityComponents = map fst compsAndEvents }, mconcat $ map snd compsAndEvents) :: (EntityData, [WorldEvent]))
-        ) (worldEntityComponents w')
-      newW = w' { worldEntityComponents = newEntities }
+  (newW', events', s7) <- timeWorldWithSmth "rest update       " $ do 
+    let (newEntities, events) = unzipMap $ (
+            Map.map
+            (\ed ->
+              let compsAndEvents = map (
+                    \comp ->
+                      if isManaged comp && (let name = entityName $ componentEntity comp in name /= "Player" && name /= "Wall")
+                        then (comp, [])
+                        else (componentUpdate comp) dt comp w'
+                    ) $ entityComponents ed :: [(Component, [WorldEvent])]
+              in (ed { entityComponents = map fst compsAndEvents }, mconcat $ map snd compsAndEvents) :: (EntityData, [WorldEvent]))
+          ) (worldEntityComponents w')
+        newW = w' { worldEntityComponents = newEntities }
 
-  let events' = scriptEvents ++ (mconcat $ Map.elems events) :: [WorldEvent]
-  let newW' = foldr (\event w ->
-        case event of 
-          DestroyEntity entity -> w { worldEntityComponents = Map.delete entity $ worldEntityComponents w }
-          _ -> w ) newW events'
+    let events' = scriptEvents ++ (mconcat $ Map.elems events) :: [WorldEvent]
+    
+    return $ (foldr (\event w ->
+          case event of 
+            DestroyEntity entity -> w { worldEntityComponents = Map.delete entity $ worldEntityComponents w }
+            _ -> w ) newW events', events')
 
-  handleWorldEvents (return newW') (filter (not . isDestroyEntity) events') 
+  (newW'', s8) <- timeWorld "handle events     " $ handleWorldEvents (return newW') (filter (not . isDestroyEntity) events')
+
+  return newW'' { worldPerformanceStats = (worldPerformanceStats newW'') { updateStats = UpdatePerformanceStats s1 s2 s3 s4 s5 s6 s7 s8 } }
+
   where
     isTransform = hasComponentData TransformData
     isManaged comp = hasComponentData TransformData comp

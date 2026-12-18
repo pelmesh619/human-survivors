@@ -46,8 +46,8 @@ library
       UI.HealthBar
       Utils.Utils
       Weapons.Pistol
+      Weapons.AutoPistol
   other-modules:
-      Weapons.Autopistol
       Paths_human_survivors
   autogen-modules:
       Paths_human_survivors

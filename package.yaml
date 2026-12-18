@@ -62,6 +62,7 @@ library:
     - UI.HealthBar
     - Utils.Utils
     - Weapons.Pistol
+    - Weapons.AutoPistol
 
 executables:
   human-survivors-exe:

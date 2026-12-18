@@ -155,12 +155,28 @@ data RenderFPS = RenderFPS
   , rCurrent  :: !Double
   }
 
+data UpdatePerformanceStats = UpdatePerformanceStats
+  { statsUpdateInputTime :: Double
+  , statsUpdateAITime :: Double
+  , statsUpdateMovementTime :: Double
+  , statsUpdateCollisionsTime :: Double
+  , statsUpdateLifetimeTime :: Double
+  , statsUpdateScriptsTime :: Double
+  , statsUpdateComponentsTime :: Double
+  , statsHandleEventsTime :: Double
+  }
+  deriving (Eq, Show)
+
+emptyUpdatePerformanceStats =
+  UpdatePerformanceStats 0 0 0 0 0 0 0 0
+
 data PerformanceStats = PerformanceStats
   { tpsFrames   :: !Int
   , tpsLastTime :: !Double
   , tpsDisplay  :: !Double
   , fpsStats    :: IORef RenderFPS
   , componentUpdateCalls :: Int
+  , updateStats :: UpdatePerformanceStats
   }
 
 data World = World

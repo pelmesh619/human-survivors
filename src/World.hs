@@ -130,6 +130,7 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
       , tpsDisplay  = 0
       , fpsStats    = renderFpsRef
       , componentUpdateCalls = 0
+      , updateStats = emptyUpdatePerformanceStats
       }
     , accumulator = 0
     , lockFpsRef = lockFpsRef
