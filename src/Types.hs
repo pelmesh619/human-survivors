@@ -85,7 +85,7 @@ instance Data ComponentScript where
   toConstr _ = componentScriptConstr
   dataTypeOf _ = componentScriptDataType
 
-data CircleCollider = CircleCollider { circleColliderRadius :: Float, circleColliderOffset :: Vector2 Float }
+data ColliderInfo = CircleCollider { circleColliderRadius :: Float, circleColliderOffset :: Vector2 Float }
   deriving (Eq, Show, Data, Typeable)
 
 data AIBehavior
@@ -114,7 +114,10 @@ data ComponentData
   { cameraLayerFilter :: LayerFilter
   , cameraScale :: Float
   }
-  | CircleColliderData CircleCollider
+  | ColliderData
+  { colliderInfo :: ColliderInfo
+  , colliderIsTrigger :: Bool
+  }
   | AIData AIBehavior Float
   | LifetimeData Float
   | CollisionStateData Bool

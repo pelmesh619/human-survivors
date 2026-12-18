@@ -108,7 +108,7 @@ updateCollisionSystem _ w = do
           let components = entityComponents entityData in
           case (find isCollider components, find isTransform components) of
             (Just colliderComp, Just transformComp) ->
-              let CircleColliderData collider =
+              let ColliderData collider _ =
                     componentData colliderComp
 
                   TransformData position _ =
@@ -144,7 +144,7 @@ updateCollisionSystem _ w = do
             _ -> (entityData, [])
 
     isCollider Component
-      { componentData = CircleColliderData _
+      { componentData = ColliderData _ _
       } = True
     isCollider _ = False
 

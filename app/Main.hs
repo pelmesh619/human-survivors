@@ -256,7 +256,7 @@ oldUpdateWorld dt w = do
     isTransform = hasComponentData TransformData
     isManaged comp = hasComponentData TransformData comp
                   || hasComponentData LifetimeData comp
-                  || hasComponentData CircleColliderData comp
+                  || hasComponentData ColliderData comp
                   || hasComponentData AIData comp
                   || hasComponentData ScriptData comp
     isDestroyEntity (DestroyEntity _) = True

@@ -8,10 +8,10 @@ import Render
 import World
 import VectorMath
 
-circleColliderComponent :: Entity -> CircleCollider -> Component
+circleColliderComponent :: Entity -> ColliderInfo -> Component
 circleColliderComponent entity collider = Component
   { componentEntity = entity
-  , componentData = CircleColliderData collider
+  , componentData = ColliderData collider False
   , componentPicture = DynamicPicture (
     \w px -> if not $ debugMenu w
       then mempty
