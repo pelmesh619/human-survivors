@@ -10,11 +10,17 @@ mainCameraScale :: Float
 mainCameraScale = 2
 
 fpsDisplayRefreshRate :: Double
-fpsDisplayRefreshRate = 0.4
+fpsDisplayRefreshRate = 0.5
 
 tpsDisplayRefreshRate :: Float
-tpsDisplayRefreshRate = 0.2
+tpsDisplayRefreshRate = 0.5
 
 -- for 1280x720
 interfaceScaleBaseline :: Float
 interfaceScaleBaseline = 1 / 720
+
+spritesRoot :: String
+spritesRoot = "assets"
+
+spriteList :: [String]
+spriteList = ["vampire", "villager"]

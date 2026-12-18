@@ -58,22 +58,14 @@ villagerRenderComponent :: Entity -> Component
 villagerRenderComponent entity = Component
   { componentEntity = entity
   , componentData = RenderData "Villager" 2 False
-  , componentPicture = NoPicture
-  , componentUpdate = \_ comp w ->
-      let Just (TransformData pos _) =
-            findTransformDataByEntity w entity
-
-          picture =
-            translateByVector pos $
-              pictures
-                [ color (makeColor 0.65 0.25 0.2 1) $
-                    circleSolid 12
-                , translate 0 (-10) $
-                    color white $
-                    rectangleSolid 18 14
-                ]
-
-      in (comp { componentPicture = StaticPicture picture }, [])
+  , componentPicture = DynamicPicture (
+    \w _ ->
+      let Just (TransformData pos _) = findTransformDataByEntity w entity
+      in case getSprite w "villager" of
+          Just pic -> translateByVector pos $ scale (fromIntegral $ playerDirection $ player w) 1 $ pic
+          Nothing  -> mempty
+    )
+  , componentUpdate = componentNothingUpdate
   }
 
 

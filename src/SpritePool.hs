@@ -6,6 +6,8 @@ import qualified Data.Map.Strict as Map
 import Graphics.Gloss
 import Graphics.Gloss.Juicy (loadJuicyPNG)
 
+import Constants
+
 data SpritePool = SpritePool
   { sprites :: Map String Picture
   }
@@ -14,12 +16,6 @@ emptySpritePool :: SpritePool
 emptySpritePool = SpritePool
   { sprites = Map.empty
   }
-
-spritesRoot :: String
-spritesRoot = "assets"
-
-spriteList :: [String]
-spriteList = ["vampire"]
 
 loadSprites :: IO SpritePool
 loadSprites = helper spriteList emptySpritePool
