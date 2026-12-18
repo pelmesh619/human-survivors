@@ -3,8 +3,9 @@
 module World where
 
 import Data.IORef
-import Data.List (find)
+import Data.List (find, sortOn)
 import Data.Containers.ListUtils (nubOrd)
+import Data.Maybe (mapMaybe)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 
@@ -43,6 +44,9 @@ findComponentsByEntity world entity = helper $ (fmap entityComponents) $ findEnt
   where
     helper Nothing = []
     helper (Just components) = components
+
+findEntitiesByTag :: World -> String -> [EntityData]
+findEntitiesByTag world tag = mapMaybe (\x -> if elem tag (entityTags x) then Just x else Nothing) $ Map.elems $ worldEntityComponents world
 
 removeEntity :: World -> Entity -> World
 removeEntity world entity = 
