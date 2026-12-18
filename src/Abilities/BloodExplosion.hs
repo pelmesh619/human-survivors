@@ -67,21 +67,7 @@ bloodExplosionUpdate dt comp ed world =
 
           events =
             if isPressed && canActivate
-            then [CustomActionIO bloodExplosion, CustomAction (
-                let e = (Entity (-2) "Ability1")
-                in \w -> addComponents w
-                  [ Component
-                    { componentEntity = e
-                    , componentData = RenderData "Object" 0 True
-                    , componentPicture = StaticPicture $ translate 100 100 $ circleSolid 20
-                    , componentUpdate = componentNothingUpdate}
-                  , Component
-                    { componentEntity = e
-                    , componentData = LifetimeData 2
-                    , componentPicture = NoPicture
-                    , componentUpdate = componentNothingUpdate}
-                  ]
-                )]
+            then [CustomActionIO bloodExplosion]
             else []
 
       in (newEd, events)
