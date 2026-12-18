@@ -1,0 +1,33 @@
+module SpritePool where
+
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
+
+import Graphics.Gloss
+import Graphics.Gloss.Juicy (loadJuicyPNG)
+
+data SpritePool = SpritePool
+  { sprites :: Map String Picture
+  }
+
+emptySpritePool :: SpritePool
+emptySpritePool = SpritePool
+  { sprites = Map.empty
+  }
+
+spritesRoot :: String
+spritesRoot = "assets"
+
+spriteList :: [String]
+spriteList = ["vampire"]
+
+loadSprites :: IO SpritePool
+loadSprites = helper spriteList emptySpritePool
+  where
+    helper :: [String] -> SpritePool -> IO SpritePool
+    helper [] pool = return pool
+    helper (s:ss) pool = do
+      (Just sprite) <- loadJuicyPNG (spritesRoot ++ "/" ++ s ++ ".png")
+      let newPool = pool { sprites = Map.insert s sprite (sprites pool) }
+      helper ss newPool
+

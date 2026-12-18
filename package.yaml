@@ -25,6 +25,7 @@ dependencies:
   - GLUT
   - random
   - gloss
+  - gloss-juicy
 
 ghc-options:
   - -Wall
@@ -42,6 +43,7 @@ library:
   exposed-modules:
     - Input
     - Types
+    - SpritePool
     - Player
     - Constants
     - ComponentUtils
