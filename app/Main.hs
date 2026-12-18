@@ -342,6 +342,30 @@ main = do
         [ transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
         , followingCameraComponent cameraEntity playerEntity
         , Component cameraEntity (CameraData (LayerFilter (\_ -> True)) mainCameraScale) NoPicture componentNothingUpdate
+        , Component
+          cameraEntity
+          ( ScriptData
+            NoData
+            (ComponentScript (\dt comp ed world ->
+              let cameraComponent = find (hasComponentData CameraData) (entityComponents ed)
+                  processedInput = processInputState $ worldInputState world
+              in case cameraComponent of
+                Just (c@Component { componentData = cd@(CameraData _ scale) }) ->
+                  let newScale = scale * if inputActionMouseScrollUp processedInput
+                                          then 1.1
+                                          else if inputActionMouseScrollDown processedInput
+                                          then 1 / 1.1
+                                          else 1
+                  in (ed
+                      { entityComponents =
+                          replaceComponent c (c { componentData = cd { cameraScale = newScale } })
+                            (entityComponents ed)
+                      }, [])
+                _ -> (ed, [])
+            ))
+          )
+          NoPicture
+          componentNothingUpdate
 
         , Component
           playerEntity
