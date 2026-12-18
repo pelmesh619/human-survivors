@@ -396,6 +396,7 @@ main = do
           "Q"
           (Vector2 (-100) (-280))
         , healthBarUIComponent (Entity 101 "HealthBarUI") playerEntity
+        , circleColliderComponent playerEntity (CircleCollider 20 (Vector2 10 10))
         ]
         (Entity 2 "Camera")
         resolution
