@@ -32,7 +32,7 @@ import Update
 import UI.Cooldown
 import UI.HealthBar
 import Utils.Utils
-import Weapons.Pistol
+import Weapons.AutoPistol
 import SpritePool
 
 resolution :: (Int, Int)
@@ -395,8 +395,8 @@ main = do
         , Component playerEntity (HealthData 40 100) NoPicture componentNothingUpdate
         , playerRenderComponent playerEntity "vampire"
         , gridRenderComponent (Entity 4 "Grid")
-        , pistolComponent (Entity 3 "Player") 0
-        , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
+        , autoPistolComponent (Entity 3 "Player") 0.5
+        -- , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
         , displayDebugRenderComponent (Entity (-1) "Debug Menu")
         , targetMovementComponent (Entity 8 "Wall") (Vector2 0 150) (Vector2 70 150)
         , targetRenderComponent (Entity 8 "Wall")

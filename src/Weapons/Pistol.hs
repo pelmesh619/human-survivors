@@ -26,16 +26,19 @@ updatePistolTimeComponent dt comp w =
   in 
     (comp { componentData = CooldownData duration (if cooldown > 0 then cooldown - dt else if isShot then duration else 0) }
     , if cooldown <= 0 && isShot then 
-      [ CustomActionIO
-          (\w -> do
-            angle <- randomRIO (0.0, 2 * pi :: Float)
-            let bulletEntityName = Entity (fromIntegral $ worldEntityCounter w + 1) "Bullet"
+      [ CustomAction
+          (\w ->
+            let bulletEntity = Entity (fromIntegral $ worldEntityCounter w + 1) "Bullet"
                 shootVector = getMousePositionInWorld w `subVec` (playerPosition $ player w)
 
-            return $ addComponents w 
-              [ transformComponent bulletEntityName (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
-              , limitedTimeComponent bulletEntityName 10
-              , circleRenderComponent bulletEntityName (\w -> greyN $ sin $ realToFrac $ timePassed w) 10
-              ])
+            in shootBullet w bulletEntity shootVector)
       ] else []
     )
+
+shootBullet :: World -> Entity -> Vector2 Float -> World
+shootBullet w bulletEntity shootVector =
+  addComponents w 
+    [ transformComponent bulletEntity (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
+    , limitedTimeComponent bulletEntity 10
+    , circleRenderComponent bulletEntity (\w -> greyN $ sin $ realToFrac $ timePassed w) 10
+    ]
