@@ -7,7 +7,7 @@ cameraSpeed :: Float
 cameraSpeed = 10
 
 mainCameraScale :: Float
-mainCameraScale = 3
+mainCameraScale = 2
 
 fpsDisplayRefreshRate :: Double
 fpsDisplayRefreshRate = 0.4
