@@ -19,6 +19,7 @@ import Types
 import Player
 import Render
 import Constants
+import CircleCollider
 import ComponentUtils
 import Camera
 import Transform
@@ -31,6 +32,7 @@ import Update
 import UI.Cooldown
 import UI.HealthBar
 import Utils.Utils
+import Weapons.Pistol
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -184,20 +186,45 @@ handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPSandTPS 120 w
 handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPSandTPS 144 world
 handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPSandTPS 1000 world
 handleEvent (EventKey (Char '`') Down _ _) world = return world { debugMenu = not $ debugMenu world }
-handleEvent (EventKey key Down _ _) w =
+handleEvent ev@(EventKey key Down _ _) w =
   let wis = worldInputState w 
-  in return $ w { worldInputState = wis { pressedKeys = if elem key (pressedKeys wis) then pressedKeys wis else key : (pressedKeys wis) } }
-handleEvent (EventKey key Up _ _) w =
+  in return $ w { worldInputState = addKeyToInputState key wis }
+handleEvent ev@(EventKey key Up _ _) w =
   let wis = worldInputState w 
-  in return $ w { worldInputState = wis { pressedKeys = filter (\k -> k /= key) (pressedKeys wis) } }
+  in do
+    let newWis = case key of
+          MouseButton WheelUp   -> removeKeyOnNextFrameFromInputState key wis
+          MouseButton WheelDown -> removeKeyOnNextFrameFromInputState key wis
+          _                     -> removeKeyFromInputState key wis
+    return $ w { worldInputState = newWis }
 handleEvent (EventMotion mouse) w =
   let wis = worldInputState w 
   in return $ w { worldInputState = wis { inputStateMouse = mouse } }
 handleEvent (EventResize resolution) w = return $ w { screenResolution = resolution }
 handleEvent _ w = return $ w
 
-handleInput dt w = let inputAction = processInputState (worldInputState w)
-  in w { player = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (player w) }
+addKeyToInputState :: Key -> InputState -> InputState
+addKeyToInputState key inputState =
+  if elem key (pressedKeys inputState)
+    then inputState
+    else inputState { pressedKeys = key : (pressedKeys inputState) }
+
+removeKeyFromInputState :: Key -> InputState -> InputState
+removeKeyFromInputState key inputState = 
+  if elem key (keysToRemove inputState)
+    then inputState
+    else inputState { keysToRemove = key : (keysToRemove inputState) }
+
+removeKeyOnNextFrameFromInputState :: Key -> InputState -> InputState
+removeKeyOnNextFrameFromInputState key inputState = 
+  if elem key (keysToRemoveOnNextFrame inputState)
+    then inputState
+    else inputState { keysToRemoveOnNextFrame = key : (keysToRemoveOnNextFrame inputState) }
+
+handleInput dt w = 
+  let newW = w { worldInputState = updateInputState $ worldInputState w }
+      inputAction = processInputState (worldInputState newW)
+  in newW { player = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (player newW) }
 
 
 

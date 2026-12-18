@@ -7,6 +7,13 @@ import VectorMath
 import World
 import Camera
 
+updateInputState :: InputState -> InputState
+updateInputState inputState = inputState
+  { pressedKeys = filter (\key -> not $ elem key (keysToRemove inputState)) (pressedKeys inputState)
+  , keysToRemove = keysToRemoveOnNextFrame inputState
+  , keysToRemoveOnNextFrame = []
+  }
+
 data InputAction = InputAction
   { inputActionMovement :: Vector2 Float
   , inputActionShoot :: Bool
@@ -15,6 +22,8 @@ data InputAction = InputAction
   , inputActionAbility1 :: Bool
   , inputActionAbility2 :: Bool
   , inputActionAbility3 :: Bool
+  , inputActionMouseScrollUp :: Bool
+  , inputActionMouseScrollDown :: Bool
   }
   deriving (Eq, Show)
 
@@ -27,6 +36,8 @@ processInputState inputState = InputAction
   , inputActionAbility1 = elem (Char 'q') (pressedKeys inputState)
   , inputActionAbility2 = elem (Char 'e') (pressedKeys inputState)
   , inputActionAbility3 = elem (Char 'r') (pressedKeys inputState)
+  , inputActionMouseScrollUp = elem (MouseButton WheelUp) (pressedKeys inputState)
+  , inputActionMouseScrollDown = elem (MouseButton WheelDown) (pressedKeys inputState)
   }
   where 
     vectorIf keys v = if any (\x -> elem x keys) (pressedKeys inputState) then v else zeroVector

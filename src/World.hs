@@ -115,7 +115,7 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
     { player = player
     , worldEntityComponents = Map.empty
     , worldScore = 0
-    , worldInputState = InputState [] (0, 0)
+    , worldInputState = InputState [] [] [] (0, 0)
     , activeCamera = cameraEntity
     , timePassed = 0
     , worldEntityCounter = 0

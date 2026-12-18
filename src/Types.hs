@@ -26,6 +26,8 @@ data Player = Player
 
 data InputState = InputState
   { pressedKeys :: [Key]
+  , keysToRemove :: [Key]
+  , keysToRemoveOnNextFrame :: [Key]
   , inputStateMouse :: (Float, Float)
   }
   deriving (Eq, Show)
