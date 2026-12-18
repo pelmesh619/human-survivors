@@ -94,6 +94,7 @@ displayDebugRenderComponent entity = Component
           else DynamicPictureIO (
             \w _ -> do
               let fpsRef = fpsStats $ worldPerformanceStats w
+                  Just (CameraData _ currentCameraScale) = findComponentDataByEntity w (activeCamera w) CameraData
               fpsData <- readIORef fpsRef
               targetFps <- readIORef (lockFpsRef2 w)
               targetTps <- readIORef (lockFpsRef w)
@@ -103,7 +104,7 @@ displayDebugRenderComponent entity = Component
                   lines = 
                     [ "FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (roundToStr 2 (1 / targetFps))
                     , "Components: " ++ (show $ length (worldComponents_ w))
-                    , "Screen: " ++ show screenX ++ "x" ++ show screenY
+                    , "Screen: " ++ show screenX ++ "x" ++ show screenY ++ "; scale: " ++ roundToStr 3 currentCameraScale
                     , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
                     , "dt: " ++ roundToStr 6 (dt)
                     ]
