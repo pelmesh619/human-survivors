@@ -379,7 +379,7 @@ main = do
           componentNothingUpdate
         , playerTransformComponent playerEntity (Vector2 0 0) (Vector2 0 0)
         , Component playerEntity (HealthData 40 100) NoPicture componentNothingUpdate
-        , (spriteRenderComponent playerEntity 1 "vampire") { componentData = RenderData "Player" 5 False }
+        , (spriteRenderComponent playerEntity "vampire") { componentData = RenderData "Player" 5 False }
         , gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0
         , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
