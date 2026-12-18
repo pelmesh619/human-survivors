@@ -19,6 +19,9 @@ tpsDisplayRefreshRate = 0.5
 interfaceScaleBaseline :: Float
 interfaceScaleBaseline = 1 / 720
 
+enemyTag :: String
+enemyTag = "Enemy"
+
 spritesRoot :: String
 spritesRoot = "assets"
 

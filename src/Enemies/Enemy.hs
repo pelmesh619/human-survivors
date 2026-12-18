@@ -2,9 +2,7 @@ module Enemies.Enemy where
 
 import Types
 import ComponentUtils
-
-enemyTag :: String
-enemyTag = "Enemy"
+import Constants
 
 isEnemy :: EntityData -> Bool
 isEnemy ed = enemyTag `elem` entityTags ed
@@ -12,7 +10,7 @@ isEnemy ed = enemyTag `elem` entityTags ed
 villagerAI entity =
   Component
     entity
-    (AIData FleePlayer 100)
+    (AIData FleePlayer 30)
     NoPicture
     componentNothingUpdate
 
