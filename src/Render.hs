@@ -94,7 +94,24 @@ displayDebugRenderComponent entity = Component
   , componentUpdate = \dt comp w ->
     let picture =
           if not $ debugMenu w
-          then NoPicture
+          then if debugShowFPS $ worldDebugSettings w
+            then DynamicPictureIO (
+              \w _ -> do
+                let fpsRef = fpsStats $ worldPerformanceStats w
+                fpsData <- readIORef fpsRef
+                targetFps <- readIORef (lockFpsRef2 w)
+                let fps = rCurrent fpsData
+                    topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
+                    (screenX, screenY) = screenResolution w
+                    lines = ["FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (roundToStr 2 (1 / targetFps))]
+                    picture = mconcat $ map (
+                        \(i, line) ->
+                          translateByVector (topLeftCorner `addVec` (Vector2 0 (-60)) `addVec` ((Vector2 0 (-40)) `mulVec` i)) $ 
+                          scale 0.2 0.2 $ color green $ text line
+                      ) (zip [0..] lines)
+                return picture
+              )
+            else NoPicture
           else DynamicPictureIO (
             \w _ -> do
               let fpsRef = fpsStats $ worldPerformanceStats w
@@ -115,7 +132,7 @@ displayDebugRenderComponent entity = Component
                   entityLines = map (
                     \ent -> "Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
                       ++ ", " ++ show (countComponentsByEntity w ent) ++ "c"
-                    ) (reverse $ Map.keys $ worldEntityComponents w)
+                    ) (take 10 $ Map.keys $ worldEntityComponents w)
                   
                   picture = mconcat $ map (
                       \(i, line) ->
@@ -128,7 +145,7 @@ displayDebugRenderComponent entity = Component
                         scale 0.1 0.1 $ color green $ text line
                     ) (zip [0..] entityLines)
               
-              pieChart <- drawUpdateStatsPieChart w
+              pieChart <- if debugShowPieChart $ worldDebugSettings w then drawUpdateStatsPieChart w else return mempty
               return (picture <> pieChart)
             )
     in (comp { componentPicture = picture }, [])

@@ -13,7 +13,7 @@ circleColliderComponent entity collider = Component
   { componentEntity = entity
   , componentData = ColliderData collider False
   , componentPicture = DynamicPicture (
-    \w px -> if not $ debugMenu w
+    \w px -> if not $ debugShowColliders $ worldDebugSettings w
       then mempty
       else
         let pos = case findTransformDataByEntity w entity of

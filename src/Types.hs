@@ -170,6 +170,13 @@ data UpdatePerformanceStats = UpdatePerformanceStats
 emptyUpdatePerformanceStats =
   UpdatePerformanceStats 0 0 0 0 0 0 0 0
 
+data DebugSettings = DebugSettings
+  { debugShowMenu :: Bool
+  , debugShowPieChart :: Bool
+  , debugShowFPS :: Bool
+  , debugShowColliders :: Bool
+  }
+
 data PerformanceStats = PerformanceStats
   { tpsFrames   :: !Int
   , tpsLastTime :: !Double
@@ -193,9 +200,12 @@ data World = World
   , worldPerformanceStats :: PerformanceStats
   , lockFpsRef :: !(IORef Int)
   , lockFpsRef2 :: !(IORef Double)
-  , debugMenu :: Bool
+  , worldDebugSettings :: DebugSettings
   , worldSpritePool :: SpritePool
   }
+
+debugMenu :: World -> Bool
+debugMenu = debugShowMenu . worldDebugSettings
 
 data WorldEvent 
   = CustomAction (World -> World)

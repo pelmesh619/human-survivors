@@ -195,7 +195,10 @@ handleEvent (EventKey (SpecialKey KeyF6) Down _ _) world = changeFPSandTPS 90 wo
 handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPSandTPS 120 world
 handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPSandTPS 144 world
 handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPSandTPS 1000 world
-handleEvent (EventKey (Char '`') Down _ _) world = return world { debugMenu = not $ debugMenu world }
+handleEvent (EventKey (Char '`') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowFPS = not $ debugShowFPS $ worldDebugSettings world } }
+handleEvent (EventKey (Char '=') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowMenu = not $ debugShowMenu $ worldDebugSettings world } }
+handleEvent (EventKey (Char '-') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowPieChart = not $ debugShowPieChart $ worldDebugSettings world } }
+handleEvent (EventKey (Char '0') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowColliders = not $ debugShowColliders $ worldDebugSettings world } }
 handleEvent ev@(EventKey key Down _ _) w =
   let wis = worldInputState w 
   in return $ w { worldInputState = addKeyToInputState key wis }
@@ -434,7 +437,7 @@ main = do
     (makeColor 0.25 0.25 0.25 1)
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
-    initialWorld' { timePassed = startTime, debugMenu = True, worldSpritePool = spritePool }
+    initialWorld' { timePassed = startTime, worldSpritePool = spritePool }
     (render fpsRef)
     handleEvent
     updateWorld
