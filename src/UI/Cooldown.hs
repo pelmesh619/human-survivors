@@ -7,6 +7,7 @@ import qualified Data.Map.Strict as Map
 import Graphics.Gloss
 
 import Types
+import Camera
 import ComponentUtils
 import StringUtils
 
@@ -38,7 +39,7 @@ cooldownUIComponent uiEntity owner abilityName hotkey position =
                     duration
                     remaining
 
-        in picture
+        in interfaceScale world picture
 
     , componentUpdate = componentNothingUpdate
     }

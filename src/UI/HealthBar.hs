@@ -7,6 +7,7 @@ import qualified Data.Map.Strict as Map
 import Graphics.Gloss
 
 import Types
+import Camera
 import ComponentUtils
 import StringUtils
 import Render
@@ -39,4 +40,6 @@ drawHealthBar world hp totalHp = do
       healthPart = translate (-(290 - filledPixels) / 2) 0 $ color (makeColor 0.1 0.9 0.1 0.9) $ rectangleSolid filledPixels 40
   caption <- centeredTextIO textScale captionText
 
-  return $ translateByVector (screenTopLeftCorner world `addVec` (Vector2 30 (-40))) $ translate 150 0 $ Pictures [background, healthPart, caption]
+  return $ translateByVector (screenTopLeftCorner world `addVec` (Vector2 30 (-40 * getInterfaceScale world))) 
+         $ interfaceScale world $ translate 150 0
+         $ Pictures [background, healthPart, caption]
