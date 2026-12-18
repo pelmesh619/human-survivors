@@ -123,17 +123,17 @@ render fpsRef w = do
       Just (CameraData filterFunc currentCameraScale) = findComponentDataByEntity w (activeCamera w) CameraData
 
   let (interfacePicture, gameObjectsPicture) = 
-        partition (\Component { componentData = (RenderData _ _ interface) } -> interface) $
-        sortOn (\Component { componentData = (RenderData _ z _) } -> z) $
+        partition isInterface $
+        sortOn getRenderLayer $
         filter (not . isNoPicture . componentPicture) $
-        filter (\Component { componentData = (RenderData layer _ _) } -> (runLayerFilter filterFunc) layer) $
-        (findComponentsByComponentData w RenderData)
+        filter (shouldItBeRendered filterFunc) $
+        (if not $ debugMenu w then findComponentsByComponentData w RenderData else worldComponents_ w)
 
       cameraRelative = scale currentCameraScale currentCameraScale . translateByVector (negVec cameraPosition)
 
   (mconcat <$>) $ sequence $
-    (map (\c -> fmap cameraRelative $ handlePicture c) $ gameObjectsPicture)
-    ++ (map handlePicture $ interfacePicture)
+    (map (\c -> fmap cameraRelative $ (handlePicture (1 / currentCameraScale)) c) $ gameObjectsPicture)
+    ++ (map (handlePicture  (1 / currentCameraScale)) $ interfacePicture)
 
   where
     handlePicture :: Float -> Component -> IO Picture
@@ -144,6 +144,15 @@ render fpsRef w = do
     isNoPicture :: ComponentRenderer -> Bool
     isNoPicture NoPicture = True
     isNoPicture _ = False
+    isInterface :: Component -> Bool
+    isInterface (Component { componentData = (RenderData _ _ interface) }) = interface
+    isInterface _ = False
+    getRenderLayer :: Component -> Int
+    getRenderLayer (Component { componentData = (RenderData _ z _) }) = z
+    getRenderLayer _ = if debugMenu w then 1000 else -1000
+    shouldItBeRendered :: LayerFilter -> Component -> Bool
+    shouldItBeRendered filterFunc (Component { componentData = (RenderData layer _ _) }) = (runLayerFilter filterFunc) layer
+    shouldItBeRendered _ _ = debugMenu w
 
 spawnVillagerButtonComponent :: Entity -> Component
 spawnVillagerButtonComponent entity = Component
