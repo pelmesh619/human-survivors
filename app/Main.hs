@@ -296,11 +296,12 @@ oldUpdateWorld dt w = do
 
   where
     isTransform = hasComponentData TransformData
-    isManaged comp = hasComponentData TransformData comp
-                  || hasComponentData LifetimeData comp
-                  || hasComponentData ColliderData comp
-                  || hasComponentData AIData comp
-                  || hasComponentData ScriptData comp
+    isManaged Component{ componentData = TransformData _ _ } = True
+    isManaged Component{ componentData = LifetimeData _ } = True
+    isManaged Component{ componentData = ColliderData _ _ } = True
+    isManaged Component{ componentData = AIData _ _ } = True
+    isManaged Component{ componentData = ScriptData _ _ } = True
+    isManaged _ = False
     isDestroyEntity (DestroyEntity _) = True
     isDestroyEntity _ = False
 
