@@ -12,6 +12,10 @@ import World
 import VectorMath
 import StringUtils
 import ComponentUtils
+import StringUtils
+
+sector :: Float -> Float -> Float -> Picture
+sector startAngle endAngle r = thickArc startAngle endAngle (r / 2) r
 
 screenTopLeftCorner :: World -> Vector2 Float
 screenTopLeftCorner w =
@@ -103,7 +107,7 @@ displayDebugRenderComponent entity = Component
                   (screenX, screenY) = screenResolution w
                   lines = 
                     [ "FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (roundToStr 2 (1 / targetFps))
-                    , "Components: " ++ (show $ length (worldComponents_ w))
+                    , "Entities: " ++ (show $ Map.size $ worldEntityComponents w) ++ "; Components: " ++ (show $ length (worldComponents_ w))
                     , "Screen: " ++ show screenX ++ "x" ++ show screenY ++ "; scale: " ++ roundToStr 3 currentCameraScale
                     , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
                     , "dt: " ++ roundToStr 6 (dt)
@@ -124,9 +128,58 @@ displayDebugRenderComponent entity = Component
                         scale 0.1 0.1 $ color green $ text line
                     ) (zip [0..] entityLines)
               
-              return picture
+              pieChart <- drawUpdateStatsPieChart w
+              return (picture <> pieChart)
             )
     in (comp { componentPicture = picture }, [])
   }
+
+drawUpdateStatsPieChart :: World -> IO Picture
+drawUpdateStatsPieChart w = do
+  let pos = (screenBottomRightCorner w) `addVec` (Vector2 (-110) (110))
+      radius = 100
+      stats = updateStats $ worldPerformanceStats w
+      colors = [yellow, cyan, magenta, rose, violet, azure, aquamarine, chartreuse, orange]
+      numberFuncs =
+        [ statsUpdateInputTime
+        , statsUpdateAITime
+        , statsUpdateMovementTime
+        , statsUpdateCollisionsTime
+        , statsUpdateLifetimeTime
+        , statsUpdateScriptsTime
+        , statsUpdateComponentsTime
+        , statsHandleEventsTime]
+      numbers = map (\x -> x stats) numberFuncs
+      sum' = sum numbers
+      lines = (:) ("Total: " ++ roundToStr 5 (sum' * 1000)) $ map (\(i, s) -> s ++ ": " ++ (roundToStr 5 (numbers !! i * 1000))) $
+        zip [0..]
+          [ "Input"
+          , "AI"
+          , "Movement"
+          , "Collisions"
+          , "Lifetime"
+          , "Scripts"
+          , "Components"
+          , "Events"
+          ]
+      piePieces = if sum' == 0 then (mempty, 0) else
+        foldr
+        (\(i, num) (pic, cur) ->
+          ( pic <> (color (colors !! i) $ sector (realToFrac $ cur / sum' * 360) (realToFrac $ (cur + num) / sum' * 360) radius)
+          , num + cur)
+        )
+        (mempty, 0) $ zip [0..] numbers
+
+  textPic <- (mconcat . map (
+      \(i, line) ->
+        translateByVector ((screenBottomRightCorner w) `addVec` (Vector2 (-20) (220)) `addVec` ((Vector2 0 (40)) `mulVec` (8 - i))) $ 
+        color green $ line
+    ) <$>) $ sequence $ map (
+      \(i, x) -> do
+        pic <- rightAlignedTextIO 0.2 x
+        return (i, pic)
+      ) $ zip [0..] lines
+
+  return $ (translateByVector pos $ fst piePieces) <> textPic
 
 
