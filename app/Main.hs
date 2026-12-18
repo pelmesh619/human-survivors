@@ -244,14 +244,15 @@ handleInput dt w =
 updateWorld :: Float -> World -> IO World
 updateWorld dt w = do
   let !dt' = min dt 0.25
-  w' <- oldUpdateWorld dt' w
+  (w', stats) <- oldUpdateWorld dt' w
   now <- getMonotonicTime
 
-  let !elapsed = now - (tpsLastTime $ worldPerformanceStats w)
-      (frames', lastTime', display') =
+  let wps = worldPerformanceStats w'
+      !elapsed = now - tpsLastTime wps
+      (frames', lastTime', display', stats') =
         if elapsed >= fpsDisplayRefreshRate
-          then (0, now, fromIntegral (tpsFrames $ worldPerformanceStats w) / elapsed)
-          else (tpsFrames $ worldPerformanceStats w, tpsLastTime $ worldPerformanceStats w, tpsDisplay $ worldPerformanceStats w)
+          then (0, now, fromIntegral (tpsFrames wps) / elapsed, stats)
+          else (tpsFrames wps, tpsLastTime wps, tpsDisplay wps, updateStats wps)
 
   return $ w'
     { timePassed = timePassed w + realToFrac dt'
@@ -259,11 +260,12 @@ updateWorld dt w = do
       { tpsFrames = frames' + 1
       , tpsLastTime = lastTime'
       , tpsDisplay = display'
+      , updateStats = stats'
       }
     }
 
 
-oldUpdateWorld :: Float -> World -> IO World
+oldUpdateWorld :: Float -> World -> IO (World, UpdatePerformanceStats)
 oldUpdateWorld dt w = do
   (w1, s1) <- timeWorld "update input      " $ return $ handleInput dt w
   (w2, s2) <- timeWorld "update AI         " $ updateAISystem dt w1
@@ -295,7 +297,7 @@ oldUpdateWorld dt w = do
 
   (newW'', s8) <- timeWorld "handle events     " $ handleWorldEvents (return newW') (filter (not . isDestroyEntity) events')
 
-  return newW'' { worldPerformanceStats = (worldPerformanceStats newW'') { updateStats = UpdatePerformanceStats s1 s2 s3 s4 s5 s6 s7 s8 } }
+  return (newW'', UpdatePerformanceStats s1 s2 s3 s4 s5 s6 s7 s8)
 
   where
     isTransform = hasComponentData TransformData
