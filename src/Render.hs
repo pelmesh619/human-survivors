@@ -43,6 +43,20 @@ circleRenderComponent entity colorFunc radius = Component
     in (comp { componentPicture = StaticPicture $ translate x y $ color (colorFunc w) $ circleSolid radius }, [])
   }
 
+spriteRenderComponent :: Entity -> Float -> String -> Component
+spriteRenderComponent entity spriteScale spriteName = Component
+  { componentEntity = entity
+  , componentData = RenderData "Object" 0 False
+  , componentPicture = DynamicPicture (
+    \w _ ->
+      let Just (TransformData pos _) = findTransformDataByEntity w entity
+      in case getSprite w spriteName of
+          Just pic -> scale spriteScale spriteScale $ translateByVector pos $ pic
+          Nothing  -> mempty
+    )
+  , componentUpdate = componentNothingUpdate
+  }
+
 gridRenderComponent :: Entity -> Component
 gridRenderComponent entity = Component
   { componentEntity = entity
