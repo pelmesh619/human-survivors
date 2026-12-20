@@ -268,17 +268,18 @@ oldUpdateWorld dt w = do
   (w', scriptEvents, s6) <- timeWorldWithSmth "update scripts    " $ updateScripts dt w5
 
   (newW', events', s7) <- timeWorldWithSmth "rest update       " $ do 
-    let (newEntities, events) = unzipMap $ (
-            Map.map
-            (\ed ->
-              let compsAndEvents = map (
-                    \comp ->
-                      if isManaged comp && (let name = entityName $ componentEntity comp in name /= "Player" && name /= "Wall")
-                        then (comp, [])
-                        else (componentUpdate comp) dt comp w'
-                    ) $ entityComponents ed :: [(Component, [WorldEvent])]
-              in (ed { entityComponents = map fst compsAndEvents }, mconcat $ map snd compsAndEvents) :: (EntityData, [WorldEvent]))
-          ) (worldEntityComponents w')
+    let (newEntities, events) = unzipMap
+          $ Map.mapWithKey
+            (\(Entity _ name) ed ->
+              if elem name ["Player", "Wall", "Debug Menu", "Camera"]
+                then
+                  let compsAndEvents = map (
+                        \comp -> (componentUpdate comp) dt comp w'
+                        ) $ entityComponents ed :: [(Component, [WorldEvent])]
+                  in (ed { entityComponents = map fst compsAndEvents }, mconcat $ map snd compsAndEvents) :: (EntityData, [WorldEvent])
+                else (ed, []) :: (EntityData, [WorldEvent])
+            )
+            (worldEntityComponents w')
         newW = w' { worldEntityComponents = newEntities }
 
     let events' = scriptEvents ++ (mconcat $ Map.elems events) :: [WorldEvent]
