@@ -33,6 +33,7 @@ import UI.Cooldown
 import UI.HealthBar
 import Utils.Utils
 import Weapons.AutoPistol
+import Weapons.Pistol
 import SpritePool
 
 resolution :: (Int, Int)
@@ -400,15 +401,18 @@ main = do
         , Component playerEntity (HealthData 40 100) NoPicture componentNothingUpdate
         , playerRenderComponent playerEntity "vampire"
         , gridRenderComponent (Entity 4 "Grid")
-        , autoPistolComponent (Entity 3 "Player") 0.5
+        , pistolComponent (Entity 3 "Player") 0.5
         -- , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
         , displayDebugRenderComponent (Entity (-1) "Debug Menu")
         , targetMovementComponent (Entity 8 "Wall") (Vector2 0 150) (Vector2 70 150)
         , targetRenderComponent (Entity 8 "Wall")
+        , rectangleColliderComponent (Entity 8 "Wall") 60 20 zeroVector
         , targetMovementComponent (Entity 6 "Wall") (Vector2 0 150) (Vector2 150 0)
         , targetRenderComponent (Entity 6 "Wall")
+        , rectangleColliderComponent (Entity 6 "Wall") 60 20 zeroVector
         , targetMovementComponent (Entity 7 "Wall") (Vector2 0 150) (Vector2 150 70)
         , targetRenderComponent (Entity 7 "Wall")
+        , rectangleColliderComponent (Entity 7 "Wall") 60 20 zeroVector
         , spawnVillagerButtonComponent playerEntity
         , bloodExplosionComponent playerEntity
         , cooldownUIComponent
