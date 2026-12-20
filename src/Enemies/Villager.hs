@@ -9,6 +9,7 @@ import World
 import Render
 import ComponentUtils
 import CircleCollider
+import Constants
 
 villagerAIComponent :: Entity -> Float -> Component
 villagerAIComponent entity speed = Component
