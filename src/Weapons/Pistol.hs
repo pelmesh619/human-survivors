@@ -11,20 +11,28 @@ import Render
 import VectorMath
 import Update
 import Transform
+import ComponentUtils
+import CircleCollider
 
 pistolComponent :: Entity -> Float -> Component
 pistolComponent entity timer = Component
   { componentEntity = entity
-  , componentData = CooldownData timer 0
+  , componentData = ScriptData (CooldownData timer 0) (ComponentScript updatePistolTimeComponent)
   , componentPicture = NoPicture
-  , componentUpdate = updatePistolTimeComponent
+  , componentUpdate = componentNothingUpdate
   }
 
-updatePistolTimeComponent dt comp w =
-  let (CooldownData duration cooldown) = componentData comp
+updatePistolTimeComponent dt comp ed w =
+  let sd@(ScriptData (CooldownData duration cooldown) f) = componentData comp
       isShot = inputActionShoot $ processInputState $ worldInputState w
-  in 
-    (comp { componentData = CooldownData duration (if cooldown > 0 then cooldown - dt else if isShot then duration else 0) }
+      newCooldown = CooldownData duration (if cooldown > 0 then cooldown - dt else if isShot then duration else 0)
+      newEd = ed
+        { entityComponents =
+            replaceComponent comp (comp { componentData = sd { scriptAdditionalData = newCooldown } })
+              (entityComponents ed)
+        }
+  in
+    (newEd
     , if cooldown <= 0 && isShot then 
       [ CustomAction
           (\w ->
@@ -40,5 +48,6 @@ shootBullet w bulletEntity shootVector =
   addComponents w 
     [ transformComponent bulletEntity (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
     , limitedTimeComponent bulletEntity 10
-    , circleRenderComponent bulletEntity (\w -> greyN $ sin $ realToFrac $ timePassed w) 10
+    , circleRenderComponent bulletEntity (\_ -> yellow) 10
+    , circleColliderComponent bulletEntity (CircleCollider 10 zeroVector)
     ]
