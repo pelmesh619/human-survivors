@@ -28,5 +28,7 @@ loadSprites = helper spriteList emptySpritePool
         (Just sprite) -> do
           let newPool = pool { sprites = Map.insert s sprite (sprites pool) }
           helper ss newPool
-        _ -> return pool
+        _ -> do
+          putStrLn ("Warning: sprite `" ++ s ++ "` was not found")
+          return pool
 
