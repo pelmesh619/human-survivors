@@ -215,12 +215,12 @@ drawUpdateStatsPieChart w = do
 
   textPic <- (mconcat . map (
       \(i, line) ->
-        translateByVector ((screenBottomRightCorner w) `addVec` (Vector2 (-20) (220)) `addVec` ((Vector2 0 (40)) `mulVec` (8 - i))) $ 
+        translateByVector ((screenBottomRightCorner w) `addVec` (Vector2 (-40) (250)) `addVec` ((Vector2 0 (30)) `mulVec` (7 - fromIntegral i))) $ 
         color green $ line
     ) <$>) $ sequence $ map (
       \(i, x) -> do
-        pic <- rightAlignedTextIO 0.2 x
-        return (i, pic)
+        pic <- rightAlignedTextIO 0.15 x
+        return (i, pic <> (if i == 0 then mempty else translate 20 8 $ color (colors !! (i - 1)) $ thickCircle 7 7))
       ) $ zip [0..] lines
 
   return $ (translateByVector pos $ fst piePieces) <> textPic
