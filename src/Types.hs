@@ -135,7 +135,7 @@ data ComponentData
   | AIData AIBehavior Float
   | LifetimeData Float
   | CollisionStateData Bool
-  | ScriptData ComponentData ComponentScript
+  | ScriptData { scriptAdditionalData :: ComponentData, scriptComponentScript :: ComponentScript }
   | NoData
   deriving (Eq, Show, Data, Typeable)
 
