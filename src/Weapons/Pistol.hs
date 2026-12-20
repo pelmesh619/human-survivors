@@ -7,6 +7,7 @@ import Graphics.Gloss
 import Types
 import World
 import Input
+import Camera
 import Render
 import VectorMath
 import Update
