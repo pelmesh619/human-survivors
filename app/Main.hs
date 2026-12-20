@@ -265,7 +265,7 @@ oldUpdateWorld dt w = do
     let (newEntities, events) = unzipMap
           $ Map.mapWithKey
             (\(Entity _ name) ed ->
-              if elem name ["Player", "Wall", "Debug Menu", "Camera"]
+              if elem name ["Player", "Wall", "Debug Menu", "Camera", "Camera 2"]
                 then
                   let compsAndEvents = map (
                         \comp -> (componentUpdate comp) dt comp w'
@@ -340,38 +340,11 @@ main = do
 
   let cameraEntity = Entity 2 "Camera"
       playerEntity = Entity 3 "Player"
+      uiEntity = Entity 1 "UI"
       initialWorld = initWorldWithComponents
         Player { playerPosition = Vector2 0 0, score = 0, playerEntityId = playerEntity, playerDirection = 1 }
-        [ transformComponent cameraEntity (Vector2 0 0) (Vector2 0 0)
-        , followingCameraComponent cameraEntity playerEntity
-        , Component cameraEntity (CameraData (LayerFilter (\_ -> True)) mainCameraScale) NoPicture componentNothingUpdate
-        , Component
-          cameraEntity
-          ( ScriptData
-            NoData
-            (ComponentScript (\dt comp ed world ->
-              let cameraComponent = find (hasComponentData CameraData) (entityComponents ed)
-                  processedInput = processInputState $ worldInputState world
-              in case cameraComponent of
-                Just (c@Component { componentData = cd@(CameraData _ scale) }) ->
-                  let newScale = scale * if inputActionMouseScrollUp processedInput
-                                          then 1.1
-                                          else if inputActionMouseScrollDown processedInput
-                                          then 1 / 1.1
-                                          else 1
-                  in (ed
-                      { entityComponents =
-                          replaceComponent c (c { componentData = cd { cameraScale = newScale } })
-                            (entityComponents ed)
-                      }, [])
-                _ -> (ed, [])
-            ))
-          )
-          NoPicture
-          componentNothingUpdate
-
-        , Component
-          playerEntity
+        [ Component
+          uiEntity
           (RenderData "UI" 100 True)
           (DynamicPictureIO (\w _ -> do
               displayText <- rightAlignedTextIO 0.2 ("Score: " ++ show (worldScore w))
@@ -393,21 +366,25 @@ main = do
         , spawnVillagerButtonComponent playerEntity
         , bloodExplosionComponent playerEntity
         , cooldownUIComponent
-          (Entity 100 "BloodExplosionUI")
+          uiEntity
           playerEntity
           "BloodExplosion"
           "Q"
           (Vector2 (-100) (-280))
-        , healthBarUIComponent (Entity 101 "HealthBarUI") playerEntity
-        , circleColliderComponent playerEntity (CircleCollider 12 zeroVector)
+        , healthBarUIComponent uiEntity playerEntity
         ]
-        (Entity 2 "Camera")
+        cameraEntity
         resolution
         lockFps
         lockFps2
         fpsRef
 
-  let initialWorld' = foldr (\_ w -> spawnVillager w (Vector2 0 0)) initialWorld [1..200]
+  let initialWorld' =
+        foldr
+        (\_ w -> spawnVillager w (Vector2 0 0))
+        (addEntities initialWorld [playerEntityData playerEntity, cameraEntityData cameraEntity playerEntity, cameraEntityData (Entity 11 "Camera 2") (Entity 8 "Wall")])
+        [1..200]
+
 
   playIO
     (InWindow "Human Survivors" resolution (100, 100))
