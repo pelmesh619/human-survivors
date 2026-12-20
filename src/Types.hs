@@ -223,4 +223,9 @@ data WorldEvent
   | PlayerHit Entity
   | EmptyEvent
 
-data Scene = Scene { sceneEntities :: [EntityData] }
+data Scene = Scene
+  { sceneEntities :: [EntityData]
+  , scenePlayerEntity :: Entity
+  , sceneMainCameraEntity :: Entity
+  }
+

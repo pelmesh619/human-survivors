@@ -14,6 +14,7 @@ import Graphics.Gloss
 import Types
 import ComponentUtils
 import SpritePool
+import VectorMath
 
 handleWorldEvent :: WorldEvent -> World -> IO World
 handleWorldEvent (CustomAction func) world = return $ func world
@@ -106,7 +107,11 @@ addComponent :: World -> Component -> World
 addComponent w comp = addComponents w [comp]
 
 loadScene :: World -> Scene -> World
-loadScene w scene = addEntities w (sceneEntities scene)
+loadScene w scene = 
+  let newW = w
+        { player = (player w) { playerPosition = zeroVector, playerEntityId = scenePlayerEntity scene }
+        , activeCamera = sceneMainCameraEntity scene }
+  in addEntities newW (sceneEntities scene)
 
 initWorld
   :: Player
