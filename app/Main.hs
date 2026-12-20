@@ -39,13 +39,6 @@ import SpritePool
 resolution :: (Int, Int)
 resolution = (1280, 720)
 
-playerTransformComponent :: Entity -> Position -> Velocity -> Component
-playerTransformComponent entity pos vel = Component
-  { componentEntity = entity
-  , componentData = TransformData pos vel
-  , componentPicture = NoPicture
-  , componentUpdate = \dt comp w -> (comp { componentData = TransformData (playerPosition $ player w) vel }, [])
-  }
 
 targetRenderComponent :: Entity -> Component
 targetRenderComponent entity = Component
@@ -334,19 +327,6 @@ updateScripts dt w = do
         _ -> update entityData comps worldEventsAcc
 
 
-playerRenderComponent :: Entity -> String -> Component
-playerRenderComponent entity spriteName = Component
-  { componentEntity = entity
-  , componentData = RenderData "Player" 5 False
-  , componentPicture = DynamicPicture (
-    \w _ ->
-      let Just (TransformData pos _) = findTransformDataByEntity w entity
-      in case getSprite w spriteName of
-          Just pic -> translateByVector pos $ scale (fromIntegral $ playerDirection $ player w) 1 $ pic
-          Nothing  -> mempty
-    )
-  , componentUpdate = componentNothingUpdate
-  }
 
 main :: IO ()
 main = do
@@ -397,9 +377,6 @@ main = do
               displayText <- rightAlignedTextIO 0.2 ("Score: " ++ show (worldScore w))
               return $ translateByVector (screenTopRightCorner w `addVec` (Vector2 (-30) (-40))) $ color white $ displayText))
           componentNothingUpdate
-        , playerTransformComponent playerEntity (Vector2 0 0) (Vector2 0 0)
-        , Component playerEntity (HealthData 40 100) NoPicture componentNothingUpdate
-        , playerRenderComponent playerEntity "vampire"
         , gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0.5
         -- , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
