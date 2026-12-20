@@ -26,16 +26,25 @@ updateAutoPistolTimeComponent dt comp w =
           (\w -> do
             let bulletEntity = Entity (fromIntegral $ worldEntityCounter w + 1) "Bullet"
                 playerPos = playerPosition $ player w
-                enemies = sortOn (\(ed, Just (Component { componentData = (TransformData pos _) })) -> distance playerPos pos)
-                        $ map (\ed -> (ed, find (hasComponentData TransformData) (entityComponents ed)))
-                        $ filter (\ed -> any (hasComponentData TransformData) (entityComponents ed))
+                closestEnemy = selectClosestEnemy playerPos Nothing
+                        $ map (\ed -> find (hasComponentData TransformData) (entityComponents ed))
                         $ findEntitiesByTag w "Enemy"
 
-                shootVector = chooseEnemyPos enemies `subVec` playerPos
+                shootVector = chooseEnemyPos closestEnemy `subVec` playerPos
 
-            return $ if length enemies > 0 then shootBullet w bulletEntity shootVector else w)
+            return $ if closestEnemy /= Nothing then shootBullet w bulletEntity shootVector else w)
       ] else []
     )
   where
-    chooseEnemyPos ((ed, Just (Component { componentData = (TransformData pos _) })):_) = pos
+    chooseEnemyPos (Just pos) = pos
     chooseEnemyPos _ = zeroVector
+
+    selectClosestEnemy :: Vector2 Float -> Maybe (Vector2 Float) -> [Maybe Component] -> Maybe (Vector2 Float)
+    selectClosestEnemy playerPos Nothing ((Just (Component { componentData = (TransformData pos _) })):enemies) =
+      selectClosestEnemy playerPos (Just pos) enemies
+    selectClosestEnemy playerPos (Just closest) ((Just (Component { componentData = (TransformData pos _) })):enemies) = 
+      let d = distance playerPos pos
+          c = if d < (lenVec closest) then Just pos else Just closest
+      in selectClosestEnemy playerPos c enemies
+    selectClosestEnemy _ closest _ = closest
+
