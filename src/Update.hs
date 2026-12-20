@@ -8,6 +8,7 @@ import Types
 import VectorMath
 import World
 import ComponentUtils
+import CircleCollider
 
 updateAISystem :: Float -> World -> IO World
 updateAISystem _ w =
@@ -81,67 +82,82 @@ handleWorldEvents w (event:events) = handleWorldEvents (w >>= (handleWorldEvent 
 
 
 updateCollisionSystem :: Float -> World -> IO World
-updateCollisionSystem _ w = do
-  let results =
-        Map.mapWithKey checkEntity (worldEntityComponents w)
+updateCollisionSystem _ w =
+  case getPlayerCollider w of
+    Nothing -> return w
 
-      updatedComponents = Map.map fst results
+    Just (playerCollider, playerPos) -> do
+      let results =
+            Map.mapWithKey
+              (checkEntity playerCollider playerPos)
+              (worldEntityComponents w)
 
-      events = concatMap snd (Map.elems results)
+          updatedComponents = Map.map fst results
 
-      newWorld = w
-        { worldEntityComponents = updatedComponents
-        }
+          events = concatMap snd (Map.elems results)
 
-  handleWorldEvents (return newWorld) events
+          newWorld = w
+            { worldEntityComponents = updatedComponents }
+
+      handleWorldEvents (return newWorld) events
 
   where
-    playerRadius = 20
+    playerEntity = playerEntityId $ player w
 
-    Vector2 px py = playerPosition (player w)
+    getPlayerCollider world =
+      case Map.lookup (playerEntity) (worldEntityComponents world) of
+        Nothing -> Nothing
 
-    checkEntity entity entityData
-      | entityName entity == "Player" =
+        Just entityData ->
+          let components = entityComponents entityData
+          in case (find isCollider components, find isTransform components) of
+               ( Just Component
+                   { componentData = ColliderData collider _
+                   }
+                 , Just Component
+                   { componentData = TransformData position _
+                   }
+                 ) -> Just (collider, position)
+
+               _ -> Nothing
+
+    checkEntity playerCollider playerPos entity entityData
+      | entity == playerEntity =
           (entityData, [])
 
       | otherwise =
-          let components = entityComponents entityData in
-          case (find isCollider components, find isTransform components) of
-            (Just colliderComp, Just transformComp) ->
-              let ColliderData collider _ =
-                    componentData colliderComp
+          let components = entityComponents entityData
+          in case (find isCollider components, find isTransform components) of
+               ( Just colliderComp
+                 , Just transformComp
+                 ) ->
+                   let ColliderData collider _ =
+                         componentData colliderComp
 
-                  TransformData position _ =
-                    componentData transformComp
+                       TransformData position _ =
+                         componentData transformComp
 
-                  Vector2 ox oy =
-                    circleColliderOffset collider
+                       colliding =
+                         checkCollision
+                           collider
+                           position
+                           playerCollider
+                           playerPos
 
-                  Vector2 x y = position
+                       wasColliding =
+                         getCollisionState components
 
-                  dx = x + ox - px
-                  dy = y + oy - py
+                       newComponents =
+                         setCollisionState colliding entity components
 
-                  radius =
-                    circleColliderRadius collider + playerRadius
+                       events =
+                         if colliding && not wasColliding
+                           then [PlayerHit entity]
+                           else []
 
-                  colliding =
-                    dx * dx + dy * dy <= radius * radius
+                   in (entityData { entityComponents = newComponents }, events)
 
-                  wasColliding =
-                    getCollisionState components
-
-                  newComponents =
-                    setCollisionState colliding entity components
-
-                  events =
-                    if colliding && not wasColliding
-                      then [PlayerHit entity]
-                      else []
-
-              in (entityData { entityComponents = newComponents }, events)
-
-            _ -> (entityData, [])
+               _ -> (entityData, [])
 
     isCollider Component
       { componentData = ColliderData _ _

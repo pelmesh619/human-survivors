@@ -17,6 +17,30 @@ import StringUtils
 sector :: Float -> Float -> Float -> Picture
 sector startAngle endAngle r = thickArc startAngle endAngle (r / 2) r
 
+thickPath :: Float -> Path -> Picture
+thickPath _ []  = Blank
+thickPath w [p] = drawCap w p
+thickPath w pts = Pictures (segments ++ joints)
+  where
+    pairs    = zip pts (tail pts)
+    segments = map (uncurry (thickSegment w)) pairs
+    joints   = map (drawCap w) pts
+
+drawCap :: Float -> Point -> Picture
+drawCap w (x, y) = Translate x y $ circleSolid (w / 2)
+
+thickSegment :: Float -> Point -> Point -> Picture
+thickSegment w (x1, y1) (x2, y2) =
+  let dx    = x2 - x1
+      dy    = y2 - y1
+      len   = sqrt (dx * dx + dy * dy)
+      angle = -(atan2 dy dx * 180 / pi)
+      midX  = (x1 + x2) / 2
+      midY  = (y1 + y2) / 2
+  in if len == 0
+     then Blank
+     else Translate midX midY $ Rotate angle $ rectangleSolid len w
+
 screenTopLeftCorner :: World -> Vector2 Float
 screenTopLeftCorner w =
   let (screenX, screenY) = screenResolution w

@@ -90,7 +90,16 @@ instance Data ComponentScript where
   toConstr _ = componentScriptConstr
   dataTypeOf _ = componentScriptDataType
 
-data ColliderInfo = CircleCollider { circleColliderRadius :: Float, circleColliderOffset :: Vector2 Float }
+data ColliderInfo
+  = CircleCollider
+    { circleColliderRadius :: Float
+    , circleColliderOffset :: Vector2 Float
+    }
+  | RectangleCollider
+    { rectangleColliderWidth :: Float
+    , rectangleColliderHeight :: Float
+    , rectangleColliderOffset :: Vector2 Float
+    }
   deriving (Eq, Show, Data, Typeable)
 
 data AIBehavior
