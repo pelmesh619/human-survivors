@@ -93,8 +93,8 @@ gridRenderComponent entity = Component
   , componentData = RenderData "Background" (-5) False
   , componentPicture = StaticPicture $ let transparentWhite = makeColor 0.5 0.5 0.5 1
       in mconcat $ map (color transparentWhite) (
-        (map (\x -> line [(x, -500), (x, 500)]) [-500, -480 .. 500]) ++ 
-        (map (\y -> line [(-500, y), (500, y)]) [-500, -480 .. 500])
+        (map (\x -> line [(x, -1000), (x, 1000)]) [-1000, -900 .. 1000]) ++ 
+        (map (\y -> line [(-1000, y), (1000, y)]) [-1000, -900 .. 1000])
       )
   , componentUpdate = componentNothingUpdate
   }
