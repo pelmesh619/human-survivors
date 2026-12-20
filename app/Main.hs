@@ -75,16 +75,9 @@ targetMovementComponent entity position velocity = Component
             | ny > 250  = (250, -abs vy)
             | ny < -250 = (-250, abs vy)
             | otherwise = (ny, vy)
-  
-          (Vector2 px py) = playerPosition $ player w
-          hit = abs (px - nx') < 40 && abs (py - ny') < 20
-          newWorldScore = worldScore w + if hit then 1 else 0
-          newPlayerPosition = if hit then (Vector2 0 (-150)) else (Vector2 px py)
+
           newComp = comp { componentData = TransformData (Vector2 nx' ny') (Vector2 nvx nvy) }
-      in if hit then (
-        newComp, 
-        [CustomAction (\w -> w { worldScore = newWorldScore, player = (player w) { playerPosition = newPlayerPosition } })]
-      ) else (newComp, [])
+      in (newComp, [])
     )
   }
 
