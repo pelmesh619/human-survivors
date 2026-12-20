@@ -5,7 +5,6 @@ import Graphics.Gloss.Interface.IO.Interact
 import Types
 import VectorMath
 import World
-import Camera
 
 updateInputState :: InputState -> InputState
 updateInputState inputState = inputState
@@ -48,8 +47,4 @@ processInputState inputState = InputAction
       , vectorIf [(SpecialKey KeyUp),    (Char 'w')] (Vector2 0 1)
       , vectorIf [(SpecialKey KeyDown),  (Char 's')] (Vector2 0 (-1))
       ]
-
-getMousePositionInWorld :: World -> Position
-getMousePositionInWorld w = (uncurry Vector2) (inputActionMouse $ processInputState $ worldInputState w)
-  `divVec` (getCameraScale w) `addVec` getCameraPosition w
 

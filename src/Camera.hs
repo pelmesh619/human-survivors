@@ -39,6 +39,10 @@ getCameraScale world =
   let Just (CameraData { cameraScale = cs }) = findComponentDataByEntity world (activeCamera world) CameraData
     in cs
 
+getMousePositionInWorld :: World -> Position
+getMousePositionInWorld w = (uncurry Vector2) (inputActionMouse $ processInputState $ worldInputState w)
+  `divVec` (getCameraScale w) `addVec` getCameraPosition w
+
 getInterfaceScale :: World -> Float
 getInterfaceScale world = let (w, h) = screenResolution world
   in min (fromIntegral w) (fromIntegral h) * interfaceScaleBaseline
