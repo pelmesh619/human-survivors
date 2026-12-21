@@ -60,6 +60,7 @@ library:
     - Update
     - UI.Cooldown
     - UI.HealthBar
+    - UI.Menu
     - Utils.Utils
     - Weapons.Pistol
     - Weapons.AutoPistol

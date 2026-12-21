@@ -44,10 +44,13 @@ library
       Update
       UI.Cooldown
       UI.HealthBar
+      UI.Menu
       Utils.Utils
       Weapons.Pistol
       Weapons.AutoPistol
   other-modules:
+      Scenes.EmptyScene
+      Scenes.LevelFirstScene
       Paths_human_survivors
   autogen-modules:
       Paths_human_survivors
