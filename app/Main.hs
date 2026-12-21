@@ -119,9 +119,10 @@ render fpsRef w = do
 
       cameraRelative = scale currentCameraScale currentCameraScale . translateByVector (negVec cameraPosition)
 
-  (mconcat <$>) $ sequence $
+  gamePicture <- (mconcat <$>) $ sequence $
     (map (\c -> fmap cameraRelative $ (handlePicture (1 / currentCameraScale)) c) $ gameObjectsPicture)
     ++ (map (handlePicture  (1 / currentCameraScale)) $ interfacePicture)
+  return $ gamePicture <> gameplayHint w <> lootboxPrompt w <> menuOverlay w
 
   where
     handlePicture :: Float -> Component -> IO Picture
@@ -172,6 +173,112 @@ changeFPSandTPS fps world = do
   changeTPS fps world
   return world
 
+lootboxEntity :: Entity
+lootboxEntity = Entity 9 "Lootbox"
+
+playerWeaponEntity :: Entity
+playerWeaponEntity = Entity 10 "PlayerWeapon"
+
+isNearLootbox :: World -> Bool
+isNearLootbox world =
+  case findTransformDataByEntity world lootboxEntity of
+    Just (TransformData position _) ->
+      distance (playerPosition $ player world) position <= 100
+    _ -> False
+
+lootboxRenderComponent :: Entity -> Component
+lootboxRenderComponent entity = Component
+  { componentEntity = entity
+  , componentData = RenderData "Object" 1 False
+  , componentPicture = DynamicPicture $ \world _ ->
+      case findTransformDataByEntity world entity of
+        Just (TransformData position _) ->
+          translateByVector position $ Pictures
+            [ color (makeColor 0.4 0.2 0.08 1) $ rectangleSolid 40 34
+            , color (makeColor 0.8 0.55 0.2 1) $ rectangleSolid 8 38
+            , translate 0 8 $ color (makeColor 0.95 0.75 0.3 1) $ rectangleSolid 14 10
+            ]
+        _ -> mempty
+  , componentUpdate = componentNothingUpdate
+  }
+
+lootboxPrompt :: World -> Picture
+lootboxPrompt world
+  | gameMode world /= Playing || not (isNearLootbox world) = mempty
+  | otherwise =
+      let uiScale = getInterfaceScale world
+      in scale uiScale uiScale $
+          translate (-150) (-250) $
+            scale 0.16 0.16 $
+              color white $
+                text "Press F to open lootbox"
+
+gameplayHint :: World -> Picture
+gameplayHint world
+  | gameMode world /= Playing = mempty
+  | otherwise =
+      let uiScale = getInterfaceScale world
+          (width, height) = screenResolution world
+          x = negate (fromIntegral width / (2 * uiScale)) + 20
+          y = negate (fromIntegral height / (2 * uiScale)) + 20
+      in scale uiScale uiScale $
+          translate x y $
+            scale 0.13 0.13 $
+              color white $
+                text "WASD move  |  P pause  |  Q ability  |  F lootbox"
+
+startNewGame :: World -> World
+startNewGame world =
+  let withoutEnemies =
+        foldr (\ed w -> removeEntity w $ entityEntity ed) world (findEntitiesByTag world enemyTag)
+      resetWorld =
+        withoutEnemies
+          { player = (player withoutEnemies)
+              { playerPosition = zeroVector
+              , score = 0
+              }
+          , worldScore = 0
+          , worldInputState = InputState [] [] [] (0, 0)
+          , gameMode = Playing
+          , menuSelection = 0
+          }
+      healedWorld =
+        changeComponentDataByEntity resetWorld (playerEntityId $ player resetWorld)
+          HealthData (\(HealthData _ total) -> HealthData total total)
+      resetWeapon =
+        setWeapon (autoPistolComponent playerWeaponEntity 0.5) healedWorld
+      resetAbility =
+        changeComponentByEntity resetWeapon (playerEntityId $ player resetWeapon) ScriptData $ \component ->
+          case componentData component of
+            ScriptData _ script ->
+              component
+                { componentData = ScriptData (CooldownData 5 0) script }
+            _ -> component
+      spawnAtIndex currentWorld index =
+        let angle = fromIntegral index * 2 * pi / 200
+            radius = 220
+        in spawnVillager currentWorld
+             (Vector2 (radius * cos angle) (radius * sin angle))
+  in foldl' spawnAtIndex resetAbility [0..199]
+
+setWeapon :: Component -> World -> World
+setWeapon weapon world =
+  let entity = playerWeaponEntity
+      entityData = EntityData entity [] [weapon]
+  in world
+      { worldEntityComponents = Map.insert entity entityData (worldEntityComponents world) }
+
+upgradeBloodExplosion :: World -> World
+upgradeBloodExplosion world =
+  let owner = playerEntityId $ player world
+  in changeComponentByEntity world owner ScriptData $ \component ->
+      case componentData component of
+        ScriptData (CooldownData duration remaining) script ->
+          component
+            { componentData =
+                ScriptData (CooldownData (max 1 (duration - 1)) remaining) script
+            }
+        _ -> component
 
 activateMenuAction :: MenuAction -> World -> IO World
 activateMenuAction StartNewGame world =
