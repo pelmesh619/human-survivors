@@ -231,3 +231,13 @@ data Scene = Scene
   , sceneMainCameraEntity :: Entity
   }
 
+data GameMode
+  = MainMenu
+  | Playing
+  | Paused
+  | MainMenuSettings
+  | PauseSettings
+  | LootboxMenu
+  | CustomMenu
+  deriving (Eq, Show)
+
