@@ -213,6 +213,7 @@ data World = World
   , worldSpritePool :: SpritePool
   , gameMode :: GameMode
   , menuSelection :: Int
+  , worldCurrentActivity :: Maybe ActivityMenu
   }
 
 debugMenu :: World -> Bool
@@ -241,3 +242,25 @@ data GameMode
   | CustomMenu
   deriving (Eq, Show)
 
+data ActivityMenu = ActivityMenu
+  { activityMenuTitle :: String
+  , activityMenuElements :: [ActivityElement]
+  }
+
+data ActivityElement
+  = ActivityText
+  { activityElementText :: World -> IO String
+  , activityElementIcon :: World -> IO Picture
+  }
+  | ActivityButton
+  { activityElementName :: World -> IO String
+  , activityElementIcon :: World -> IO Picture
+  , activityElementIsEnable :: World -> IO Bool
+  , activityButtonAction :: World -> IO World
+  }
+  | ActivityChoiceList
+  { activityElementName :: World -> IO String
+  , activityElementIcon :: World -> IO Picture
+  , activityElementIsEnable :: World -> IO Bool
+  , activityChoices :: World -> IO [(String, World -> World)]
+  }
