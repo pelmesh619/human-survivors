@@ -330,6 +330,40 @@ moveMenuSelection amount world =
   in world { menuSelection = next }
 
 handleEvent :: Event -> World -> IO World
+handleEvent (EventKey (Char 'p') Down _ _) world
+  | gameMode world /= Playing && gameMode world /= Paused = return world
+  | elem (Char 'p') (pressedKeys $ worldInputState world) = return world
+  | otherwise =
+      let nextMode = case gameMode world of
+            Playing -> Paused
+            Paused -> Playing
+            mode -> mode
+      in return $ (world
+          { gameMode = nextMode
+          , menuSelection = 0
+          })
+          { worldInputState = addKeyToInputState (Char 'p') (worldInputState world) }
+handleEvent (EventKey (Char 'p') Up _ _) world =
+  let inputState = worldInputState world
+  in return $ world
+      { worldInputState = inputState
+          { pressedKeys = filter (/= Char 'p') (pressedKeys inputState) }
+      }
+handleEvent (EventKey (Char 'f') Down _ _) world
+  | gameMode world == Playing && isNearLootbox world =
+      return $ world { gameMode = LootboxMenu, menuSelection = 0 }
+handleEvent (EventKey (Char 'w') Down _ _) world
+  | isMenuOpen (gameMode world) = return $ moveMenuSelection (-1) world
+handleEvent (EventKey (Char 's') Down _ _) world
+  | isMenuOpen (gameMode world) = return $ moveMenuSelection 1 world
+handleEvent (EventKey (SpecialKey KeyUp) Down _ _) world
+  | isMenuOpen (gameMode world) = return $ moveMenuSelection (-1) world
+handleEvent (EventKey (SpecialKey KeyDown) Down _ _) world
+  | isMenuOpen (gameMode world) = return $ moveMenuSelection 1 world
+handleEvent (EventKey (SpecialKey KeyEnter) Down _ _) world
+  | isMenuOpen (gameMode world) = activateSelectedMenuItem world
+handleEvent (EventKey (MouseButton LeftButton) Down _ position) world
+  | isMenuOpen (gameMode world) = handleMenuClick position world
 handleEvent (EventKey (SpecialKey KeyF1) Down _ _) world = changeFPSandTPS 10 world
 handleEvent (EventKey (SpecialKey KeyF2) Down _ _) world = changeFPSandTPS 20 world
 handleEvent (EventKey (SpecialKey KeyF3) Down _ _) world = changeFPSandTPS 30 world
@@ -339,24 +373,37 @@ handleEvent (EventKey (SpecialKey KeyF6) Down _ _) world = changeFPSandTPS 90 wo
 handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPSandTPS 120 world
 handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPSandTPS 144 world
 handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPSandTPS 1000 world
+handleEvent (EventKey (SpecialKey KeyEsc) Down _ _) world = exitPlay >> return world
 handleEvent (EventKey (Char '`') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowFPS = not $ debugShowFPS $ worldDebugSettings world } }
 handleEvent (EventKey (Char '=') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowMenu = not $ debugShowMenu $ worldDebugSettings world } }
 handleEvent (EventKey (Char '-') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowPieChart = not $ debugShowPieChart $ worldDebugSettings world } }
 handleEvent (EventKey (Char '0') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowColliders = not $ debugShowColliders $ worldDebugSettings world } }
+handleEvent (EventKey (Char '9') Down _ _) world = return world { activeCamera = (Entity 2 "Camera") }
+handleEvent (EventKey (Char '8') Down _ _) world = return world { activeCamera = (Entity 11 "Camera 2") }
 handleEvent ev@(EventKey key Down _ _) w =
-  let wis = worldInputState w 
-  in return $ w { worldInputState = addKeyToInputState key wis }
+  if gameMode w /= Playing
+    then return w
+    else
+      let wis = worldInputState w
+      in return $ w { worldInputState = addKeyToInputState key wis }
 handleEvent ev@(EventKey key Up _ _) w =
-  let wis = worldInputState w 
-  in do
-    let newWis = case key of
-          MouseButton WheelUp   -> removeKeyOnNextFrameFromInputState key wis
-          MouseButton WheelDown -> removeKeyOnNextFrameFromInputState key wis
-          _                     -> removeKeyFromInputState key wis
-    return $ w { worldInputState = newWis }
-handleEvent (EventMotion mouse) w =
-  let wis = worldInputState w 
-  in return $ w { worldInputState = wis { inputStateMouse = mouse } }
+  let wis = worldInputState w
+      newWis = case key of
+        MouseButton WheelUp   -> removeKeyOnNextFrameFromInputState key wis
+        MouseButton WheelDown -> removeKeyOnNextFrameFromInputState key wis
+        _                     -> removeKeyFromInputState key wis
+  in return $ w { worldInputState = newWis }
+handleEvent (EventMotion mouse) w
+  | isMenuOpen (gameMode w) =
+      let selection = maybe (menuSelection w) id (menuIndexAt w mouse)
+          wis = worldInputState w
+      in return $ w
+          { worldInputState = wis { inputStateMouse = mouse }
+          , menuSelection = selection
+          }
+  | otherwise =
+      let wis = worldInputState w
+      in return $ w { worldInputState = wis { inputStateMouse = mouse } }
 handleEvent (EventResize resolution) w = return $ w { screenResolution = resolution }
 handleEvent _ w = return $ w
 
