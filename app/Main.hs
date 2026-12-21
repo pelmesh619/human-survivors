@@ -61,17 +61,16 @@ targetMovementComponent entity position velocity = Component
   , componentUpdate = 
     (\dt comp w -> 
       let TransformData pos@(Vector2 x y) vel@(Vector2 vx vy) = componentData comp
-          (Vector2 nx ny) = pos `addVec` (vel `mulVec` dt)
-          (nx', nvx)
-            | nx > 250  = (250, -abs vx)
-            | nx < -250 = (-250, abs vx)
-            | otherwise = (nx, vx)
-          (ny', nvy)
-            | ny > 250  = (250, -abs vy)
-            | ny < -250 = (-250, abs vy)
-            | otherwise = (ny, vy)
+          (nx, nvx)
+            | x > 250  = (250, -abs vx)
+            | x < -250 = (-250, abs vx)
+            | otherwise = (x, vx)
+          (ny, nvy)
+            | y > 250  = (250, -abs vy)
+            | y < -250 = (-250, abs vy)
+            | otherwise = (y, vy)
 
-          newComp = comp { componentData = TransformData (Vector2 nx' ny') (Vector2 nvx nvy) }
+          newComp = comp { componentData = TransformData (Vector2 nx ny) (Vector2 nvx nvy) }
       in (newComp, [])
     )
   }
