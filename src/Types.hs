@@ -186,6 +186,18 @@ data DebugSettings = DebugSettings
   , debugShowColliders :: Bool
   }
 
+data ScreenMode = WindowedMode | FullScreenMode | BorderlessWindowMode
+  deriving (Eq, Show)
+
+data VideoSettings = VideoSettings
+  { videoResolution :: (Int, Int)
+  , videoRefreshRate :: Int
+  , videoBitsPerPixel :: Int
+  , videoSelectedMonitor :: Int
+  , videoScreenMode :: ScreenMode
+  }
+  deriving (Eq, Show)
+
 data PerformanceStats = PerformanceStats
   { tpsFrames   :: !Int
   , tpsLastTime :: !Double
@@ -214,6 +226,8 @@ data World = World
   , gameMode :: GameMode
   , menuSelection :: Int
   , worldCurrentActivity :: Maybe ActivityMenu
+  , worldVideoSettings :: VideoSettings
+  , worldNotConfirmedVideoSettings :: VideoSettings
   }
 
 debugMenu :: World -> Bool
