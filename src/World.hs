@@ -146,6 +146,8 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
     , lockFpsRef2 = lockFpsRef2
     , worldDebugSettings = DebugSettings False False False False
     , worldSpritePool = emptySpritePool
+    , gameMode = MainMenu
+    , menuSelection = 0
     }
   entities
 

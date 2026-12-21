@@ -211,6 +211,8 @@ data World = World
   , lockFpsRef2 :: !(IORef Double)
   , worldDebugSettings :: DebugSettings
   , worldSpritePool :: SpritePool
+  , gameMode :: GameMode
+  , menuSelection :: Int
   }
 
 debugMenu :: World -> Bool

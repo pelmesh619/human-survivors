@@ -35,6 +35,7 @@ import Utils.Utils
 import Weapons.AutoPistol
 import Weapons.Pistol
 import SpritePool
+import UI.Menu
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -172,6 +173,56 @@ changeFPSandTPS fps world = do
   changeTPS fps world
   return world
 
+
+activateMenuAction :: MenuAction -> World -> IO World
+activateMenuAction StartNewGame world =
+  return $ startNewGame world
+activateMenuAction ResumeGame world =
+  return $ world { gameMode = Playing, menuSelection = 0 }
+activateMenuAction OpenMainSettings world =
+  return $ world { gameMode = MainMenuSettings, menuSelection = 0 }
+activateMenuAction OpenPauseSettings world =
+  return $ world { gameMode = PauseSettings, menuSelection = 0 }
+activateMenuAction BackToMainMenu world =
+  return $ world { gameMode = MainMenu, menuSelection = 0 }
+activateMenuAction BackToPauseMenu world =
+  return $ world { gameMode = Paused, menuSelection = 0 }
+activateMenuAction (SetMenuFps fps) world =
+  changeFPSandTPS fps world
+activateMenuAction ChoosePistol world =
+  return $ setWeapon (pistolComponent playerWeaponEntity 0.35)
+    (world { gameMode = Playing, menuSelection = 0 })
+activateMenuAction ChooseAutoPistol world =
+  return $ setWeapon (autoPistolComponent playerWeaponEntity 0.5)
+    (world { gameMode = Playing, menuSelection = 0 })
+activateMenuAction UpgradeBloodExplosion world =
+  return $ (upgradeBloodExplosion world)
+    { gameMode = Playing, menuSelection = 0 }
+activateMenuAction CloseLootbox world =
+  return $ world { gameMode = Playing, menuSelection = 0 }
+
+activateSelectedMenuItem :: World -> IO World
+activateSelectedMenuItem world =
+  case drop (menuSelection world) (menuItems world $ gameMode world) of
+    ((_, action):_) -> activateMenuAction action world
+    [] -> return world
+
+handleMenuClick :: (Float, Float) -> World -> IO World
+handleMenuClick position world =
+  case menuIndexAt world position of
+    Just index ->
+      case drop index (menuItems world $ gameMode world) of
+        ((_, action):_) -> activateMenuAction action (world { menuSelection = index })
+        [] -> return world
+    Nothing -> return world
+
+moveMenuSelection :: Int -> World -> World
+moveMenuSelection amount world =
+  let itemCount = length $ menuItems world $ gameMode world
+      selection = menuSelection world
+      next = if itemCount == 0 then 0 else (selection + amount + itemCount) `mod` itemCount
+  in world { menuSelection = next }
+
 handleEvent :: Event -> World -> IO World
 handleEvent (EventKey (SpecialKey KeyF1) Down _ _) world = changeFPSandTPS 10 world
 handleEvent (EventKey (SpecialKey KeyF2) Down _ _) world = changeFPSandTPS 20 world
@@ -255,10 +306,24 @@ updateWorld dt w = do
 oldUpdateWorld :: Float -> World -> IO (World, UpdatePerformanceStats)
 oldUpdateWorld dt w = do
   (w1, s1) <- timeWorld "update input      " $ return $ handleInput dt w
-  (w2, s2) <- timeWorld "update AI         " $ updateAISystem dt w1
-  (w3, s3) <- timeWorld "update movement   " $ updateMovementSystem dt w2
-  (w4, s4) <- timeWorld "update collisions " $ updateCollisionSystem dt w3
-  (w5, s5) <- timeWorld "update lifetime   " $ updateLifetimeSystem dt w4
+
+  
+  (w2, s2) <-
+    if gameMode w1 == Playing
+      then timeWorld "update AI         " $ updateAISystem dt w1
+      else return (w1, 0)
+  (w3, s3) <-
+    if gameMode w2 == Playing
+      then timeWorld "update movement   " $ updateMovementSystem dt w2
+      else return (w2, 0)
+  (w4, s4) <-
+    if gameMode w3 == Playing
+      then timeWorld "update collisions " $ updateCollisionSystem dt w3
+      else return (w3, 0)
+  (w5, s5) <-
+    if gameMode w4 == Playing
+      then timeWorld "update lifetime   " $ updateLifetimeSystem dt w4
+      else return (w4, 0)
   (w', scriptEvents, s6) <- timeWorldWithSmth "update scripts    " $ updateScripts dt w5
 
   (newW', events', s7) <- timeWorldWithSmth "rest update       " $ do 
@@ -391,7 +456,7 @@ main = do
     (makeColor 0.25 0.25 0.25 1)
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
-    initialWorld' { timePassed = startTime, worldSpritePool = spritePool }
+    initialWorld' { timePassed = startTime, worldSpritePool = spritePool, worldDebugSettings = (worldDebugSettings initialWorld') { debugShowFPS = True, debugShowMenu = True } }
     (render fpsRef)
     handleEvent
     updateWorld
