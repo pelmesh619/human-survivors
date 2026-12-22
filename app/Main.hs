@@ -13,6 +13,7 @@ import System.Random (randomIO, randomRIO)
 
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Game
+import Graphics.Gloss.Interface.IO.Display
 
 import Input
 import Types
@@ -604,6 +605,17 @@ main = do
         (addEntities initialWorld [playerEntityData playerEntity, cameraEntityData cameraEntity playerEntity, cameraEntityData (Entity 11 "Camera 2") (Entity 8 "Wall")])
         [1..200]
 
+  monitors <- getMonitors
+
+  mapM_ print monitors
+
+  modes' <- getDisplayModes 0
+
+  mapM_ print modes'
+
+  videoSettings <- defaultVideoSettings
+
+  uiSelections <- uiSelectionsFromVideoSettings videoSettings
 
   newWorld <- playWithResultIO
     (InWindow gameWindowTitle resolution (100, 100))
