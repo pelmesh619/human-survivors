@@ -148,6 +148,10 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
     , worldSpritePool = emptySpritePool
     , gameMode = MainMenu
     , menuSelection = 0
+    , worldCurrentActivity = Nothing
+    , worldVideoSettings = emptyVideoSettings
+    , worldNotConfirmedVideoSettings = emptyVideoSettings
+    , worldUiSelections = Map.empty
     }
   entities
 

@@ -312,15 +312,40 @@ activateMenuAction CloseLootbox world =
 activateSelectedMenuItem :: World -> IO World
 activateSelectedMenuItem world =
   case drop (menuSelection world) (menuItems world $ gameMode world) of
-    ((_, action):_) -> activateMenuAction action world
-    [] -> return world
+    ((ActivityButton _ _ isEnable action):_) -> do
+      isEnable' <- isEnable world
+      if isEnable'
+      then action world
+      else return world
+    ((ActivityChoiceList _ _ isEnable choiceId actions):_) -> do
+      isEnable' <- isEnable world
+      if isEnable'
+      then do
+        actions' <- actions world
+        let chosenIndex = (min (length actions') $ max 0 (Map.findWithDefault 0 choiceId $ worldUiSelections world))
+        return $ snd (actions' !! chosenIndex) $ world
+      else return world
+    _ -> return world
 
 handleMenuClick :: (Float, Float) -> World -> IO World
 handleMenuClick position world =
   case menuIndexAt world position of
     Just index ->
       case drop index (menuItems world $ gameMode world) of
-        ((_, action):_) -> activateMenuAction action (world { menuSelection = index })
+        ((ActivityButton _ _ isEnable action):_) -> do
+          isEnable' <- isEnable world
+          if isEnable'
+          then action world
+          else return world
+        ((ActivityChoiceList _ _ isEnable choiceId actions):_) -> do
+          isEnable' <- isEnable world
+          if isEnable'
+          then do
+            actions' <- actions world
+            let chosenIndex = (min (length actions') $ max 0 (Map.findWithDefault 0 choiceId $ worldUiSelections world))
+            return $ snd (actions' !! chosenIndex) $ world
+          else return world
+        _ -> return world
         [] -> return world
     Nothing -> return world
 
@@ -622,7 +647,19 @@ main = do
     backgroundColor
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
-    initialWorld' { timePassed = startTime, worldSpritePool = spritePool, worldDebugSettings = (worldDebugSettings initialWorld') { debugShowFPS = True, debugShowMenu = True } }
+    initialWorld'
+      { timePassed = startTime
+      , worldSpritePool = spritePool
+      , worldDebugSettings = (worldDebugSettings initialWorld') { debugShowFPS = True, debugShowMenu = True }
+      , gameMode = CustomMenu
+      , worldVideoSettings = videoSettings
+      , worldNotConfirmedVideoSettings = videoSettings
+      , worldCurrentActivity = Just mainMenuActivity
+      , worldUiSelections = uiSelections
+      }
+    render
+    handleEvent
+    updateWorld
 
   putStrLn (show $ worldScore newWorld)
     render

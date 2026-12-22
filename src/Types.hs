@@ -187,7 +187,7 @@ data DebugSettings = DebugSettings
   }
 
 data ScreenMode = WindowedMode | FullScreenMode | BorderlessWindowMode
-  deriving (Eq, Show)
+  deriving (Eq, Show, Enum, Bounded)
 
 data VideoSettings = VideoSettings
   { videoResolution :: (Int, Int)
@@ -228,6 +228,7 @@ data World = World
   , worldCurrentActivity :: Maybe ActivityMenu
   , worldVideoSettings :: VideoSettings
   , worldNotConfirmedVideoSettings :: VideoSettings
+  , worldUiSelections :: Map String Int
   }
 
 debugMenu :: World -> Bool
@@ -258,6 +259,7 @@ data GameMode
 
 data ActivityMenu = ActivityMenu
   { activityMenuTitle :: String
+  , activityMenuId :: String
   , activityMenuElements :: [ActivityElement]
   }
 
@@ -276,5 +278,6 @@ data ActivityElement
   { activityElementName :: World -> IO String
   , activityElementIcon :: World -> IO Picture
   , activityElementIsEnable :: World -> IO Bool
+  , activityChoiceId :: String
   , activityChoices :: World -> IO [(String, World -> World)]
   }
