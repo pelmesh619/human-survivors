@@ -10,6 +10,7 @@ import qualified Data.Map.Strict as Map
 
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Interact
+import Graphics.Gloss.Interface.IO.Display
 
 import SpritePool
 
@@ -197,6 +198,23 @@ data VideoSettings = VideoSettings
   , videoScreenMode :: ScreenMode
   }
   deriving (Eq, Show)
+
+emptyVideoSettings :: VideoSettings
+emptyVideoSettings = VideoSettings (0, 0) 0 0 0 WindowedMode
+
+defaultVideoSettings :: IO VideoSettings
+defaultVideoSettings = do
+  monitors <- getMonitors
+
+  if length monitors == 0
+    then return emptyVideoSettings
+    else do
+      displayModes <- getDisplayModes 0
+      if length displayModes == 0
+        then return emptyVideoSettings
+        else do
+          let (DisplayMode w h r b) = last displayModes
+          return $ VideoSettings (w, h) r b 0 WindowedMode
 
 data PerformanceStats = PerformanceStats
   { tpsFrames   :: !Int
