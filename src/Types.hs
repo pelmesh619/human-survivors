@@ -225,6 +225,9 @@ data PerformanceStats = PerformanceStats
   , updateStats :: UpdatePerformanceStats
   }
 
+data WorldExitReason = NoWorldExit | ExitGame | RestartWindow
+  deriving (Eq, Show)
+
 data World = World
   { player :: Player
   , worldEntityComponents :: Map Entity EntityData
@@ -247,6 +250,7 @@ data World = World
   , worldVideoSettings :: VideoSettings
   , worldNotConfirmedVideoSettings :: VideoSettings
   , worldUiSelections :: Map String Int
+  , worldExitReason :: WorldExitReason
   }
 
 debugMenu :: World -> Bool

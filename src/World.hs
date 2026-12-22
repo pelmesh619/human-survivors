@@ -157,6 +157,7 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
     , worldVideoSettings = emptyVideoSettings
     , worldNotConfirmedVideoSettings = emptyVideoSettings
     , worldUiSelections = Map.empty
+    , worldExitReason = NoWorldExit
     }
   entities
 
