@@ -652,11 +652,7 @@ main = do
 
   uiSelections <- uiSelectionsFromVideoSettings videoSettings
 
-  newWorld <- playWithResultIO
-    (InWindow gameWindowTitle resolution (100, 100))
-    backgroundColor
-    (lockFpsRef initialWorld')
-    (lockFpsRef2 initialWorld')
+  newWorld <- runGame
     initialWorld'
       { timePassed = startTime
       , worldSpritePool = spritePool
@@ -667,11 +663,41 @@ main = do
       , worldCurrentActivity = Just mainMenuActivity
       , worldUiSelections = uiSelections
       }
-    render
-    handleEvent
-    updateWorld
 
   putStrLn (show $ worldScore newWorld)
+
+
+runGame :: World -> IO World
+runGame world = do
+  let videoSettings = worldVideoSettings world
+  let display = case videoScreenMode videoSettings of
+        WindowedMode ->
+          InWindow
+            gameWindowTitle
+            (videoResolution videoSettings)
+            (100, 100)
+
+        FullScreenMode ->
+          FullScreenAdvanced
+            gameWindowTitle
+            (videoSelectedMonitor videoSettings)
+            (videoResolution videoSettings)
+            (videoRefreshRate videoSettings)
+
+        BorderlessWindowMode ->
+          BorderlessWindow
+            gameWindowTitle
+            (videoSelectedMonitor videoSettings)
+            (videoResolution videoSettings)
+            (0, 0)
+
+
+  playWithResultIO
+    display
+    backgroundColor
+    (lockFpsRef world)
+    (lockFpsRef2 world)
+    world
     render
     handleEvent
     updateWorld
