@@ -149,10 +149,14 @@ displayDebugRenderComponent entity = Component
                   (Vector2 playerX playerY) = playerPosition $ player w
                   topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
                   (screenX, screenY) = screenResolution w
+                  (videoScreenX, videoScreenY) = videoResolution $ worldVideoSettings w
                   lines = 
                     [ "FPS: " ++ (roundToStr 2 fps) ++ " / " ++ (roundToStr 2 (1 / targetFps))
                     , "Entities: " ++ (show $ Map.size $ worldEntityComponents w) ++ "; Components: " ++ (show $ length (worldComponents_ w))
                     , "Screen: " ++ show screenX ++ "x" ++ show screenY ++ "; scale: " ++ roundToStr 3 currentCameraScale
+                    , "Settings: " ++ show videoScreenX ++ "x" ++ show videoScreenY ++ "@" ++
+                        (show $ videoRefreshRate $ worldVideoSettings $ w) ++
+                        "; mode: " ++ (show $ videoScreenMode $ worldVideoSettings $ w) ++ "@" ++ (show $ videoSelectedMonitor $ worldVideoSettings $ w)
                     , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
                     , "dt: " ++ roundToStr 6 (dt)
                     , "Player @ " ++ (roundToStr 2 playerX) ++ ", " ++ (roundToStr 2 playerY)
@@ -169,7 +173,7 @@ displayDebugRenderComponent entity = Component
                     ) (zip [0..] lines)
                     ++ map (
                       \(i, line) ->
-                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-300)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
+                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-340)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
                         scale 0.1 0.1 $ color green $ text line
                     ) (zip [0..] entityLines)
               
