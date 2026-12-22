@@ -110,8 +110,13 @@ loadScene :: World -> Scene -> World
 loadScene w scene = 
   let newW = w
         { player = (player w) { playerPosition = zeroVector, playerEntityId = scenePlayerEntity scene }
-        , activeCamera = sceneMainCameraEntity scene }
-  in addEntities newW (sceneEntities scene)
+        , activeCamera = sceneMainCameraEntity scene
+        , worldEntityComponents = Map.empty }
+  in (scenePostLoading scene) (addEntities newW (sceneEntities scene)) scene
+
+sceneBasedOn :: Scene -> (Scene -> [EntityData]) -> (World -> Scene -> World) -> Scene
+sceneBasedOn scene entities postLoading =
+  scene { sceneEntities = (sceneEntities scene) ++ (entities scene), scenePostLoading = \w s -> postLoading ((scenePostLoading scene) w s) s }
 
 initWorld
   :: Player
