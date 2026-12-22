@@ -1,5 +1,13 @@
 module Constants where
 
+import Graphics.Gloss
+
+backgroundColor :: Color
+backgroundColor = makeColor 0.25 0.25 0.25 1
+
+gameWindowTitle :: String
+gameWindowTitle = "Human Survivors"
+
 playerSpeed :: Float
 playerSpeed = 200
 

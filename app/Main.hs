@@ -605,8 +605,8 @@ main = do
 
 
   playIO
-    (InWindow "Human Survivors" resolution (100, 100))
-    (makeColor 0.25 0.25 0.25 1)
+    (InWindow gameWindowTitle resolution (100, 100))
+    backgroundColor
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
     initialWorld' { timePassed = startTime, worldSpritePool = spritePool, worldDebugSettings = (worldDebugSettings initialWorld') { debugShowFPS = True, debugShowMenu = True } }
