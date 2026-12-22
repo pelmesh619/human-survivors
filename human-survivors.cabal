@@ -49,9 +49,9 @@ library
       Utils.Utils
       Weapons.Pistol
       Weapons.AutoPistol
-  other-modules:
       Scenes.EmptyScene
       Scenes.LevelFirstScene
+  other-modules:
       Paths_human_survivors
   autogen-modules:
       Paths_human_survivors

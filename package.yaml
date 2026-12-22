@@ -65,6 +65,8 @@ library:
     - Utils.Utils
     - Weapons.Pistol
     - Weapons.AutoPistol
+    - Scenes.EmptyScene
+    - Scenes.LevelFirstScene
 
 executables:
   human-survivors-exe:
