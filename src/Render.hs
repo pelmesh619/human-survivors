@@ -146,6 +146,7 @@ displayDebugRenderComponent entity = Component
               targetFps <- readIORef (lockFpsRef2 w)
               targetTps <- readIORef (lockFpsRef w)
               let fps = rCurrent fpsData
+                  (Vector2 playerX playerY) = playerPosition $ player w
                   topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
                   (screenX, screenY) = screenResolution w
                   lines = 
@@ -154,6 +155,7 @@ displayDebugRenderComponent entity = Component
                     , "Screen: " ++ show screenX ++ "x" ++ show screenY ++ "; scale: " ++ roundToStr 3 currentCameraScale
                     , "TPS: " ++ roundToStr 2 (tpsDisplay $ worldPerformanceStats w) ++ " / " ++ (show (targetTps))
                     , "dt: " ++ roundToStr 6 (dt)
+                    , "Player @ " ++ (roundToStr 2 playerX) ++ ", " ++ (roundToStr 2 playerY)
                     ]
                   entityLines = map (
                     \ent -> "Entity #" ++ show (entityId ent) ++ " " ++ entityName ent 
@@ -167,7 +169,7 @@ displayDebugRenderComponent entity = Component
                     ) (zip [0..] lines)
                     ++ map (
                       \(i, line) ->
-                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-260)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
+                        translateByVector (topLeftCorner `addVec` (Vector2 0 (-300)) `addVec` ((Vector2 0 (-20)) `mulVec` i)) $ 
                         scale 0.1 0.1 $ color green $ text line
                     ) (zip [0..] entityLines)
               
