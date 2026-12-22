@@ -216,7 +216,7 @@ menuOverlay world
                   then makeColor 0.25 0.45 0.65 0.98
                   else if isEnable'
                     then makeColor 0.12 0.15 0.2 0.95
-                    else makeColor 0.15 0.25 0.45 0.98
+                    else makeColor 0.1 0.1 0.1 0.98
           button = translate 0 y $ color fill $ rectangleSolid 360 50
       textPicture <- centeredTextIO 0.18 label'
       let caption = translate 0 y $ color white $ textPicture
@@ -230,16 +230,16 @@ menuOverlay world
                   then makeColor 0.25 0.45 0.65 0.98
                   else if isEnable'
                     then makeColor 0.12 0.15 0.2 0.95
-                    else makeColor 0.15 0.25 0.45 0.98
+                    else makeColor 0.1 0.1 0.1 0.98
           button = translate 0 y $ color fill $ rectangleSolid 360 50
       actions' <- actions world
       when (length actions' == 0) $ putStrLn "Actions list is empty"
       let chosenIndex = Map.findWithDefault 0 choiceId (worldUiSelections world)
       let chosenIndex' = min (length actions') $ max 0 chosenIndex
           (optionLabel, _) = actions' !! chosenIndex'
-          caption = translate (-170) y $ color white $ scale 0.18 0.18 $ text label'
+          caption = translate (-170) (y - 8) $ color white $ scale 0.18 0.18 $ text label'
       caption2 <- rightAlignedTextIO 0.18 optionLabel
-      let caption2' = translate 170 y $ color white $ caption2
+      let caption2' = translate 170 (y - 8) $ color white $ caption2
       return $ pictures [button, caption, caption2']
 
 menuTitle :: World -> GameMode -> String
