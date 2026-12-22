@@ -16,6 +16,7 @@ import Types
 import World
 import Camera
 import StringUtils
+import Scenes.LevelFirstScene
 
 data MenuAction
   = StartNewGame
@@ -40,7 +41,7 @@ mainMenuActivity = ActivityMenu
       { activityElementName = \_ -> return "Start new game"
       , activityElementIcon = \_ -> return mempty
       , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Nothing, gameMode = Playing } -- TODO make is new game
+      , activityButtonAction = \w -> return (loadScene w levelFirstScene) { worldCurrentActivity = Nothing, gameMode = Playing } -- TODO make is new game
       }
     , ActivityButton
       { activityElementName = \_ -> return "Settings"
