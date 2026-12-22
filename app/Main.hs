@@ -6,6 +6,7 @@ import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.List (partition, sortOn, find)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
+import Control.Monad (unless, void)
 
 import GHC.Clock (getMonotonicTime)
 
@@ -14,6 +15,8 @@ import System.Random (randomIO, randomRIO)
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Game
 import Graphics.Gloss.Interface.IO.Display
+
+import qualified Graphics.UI.GLUT as GLUT
 
 import Input
 import Types
@@ -258,7 +261,7 @@ activateSelectedMenuItem world =
       if isEnable'
       then do
         actions' <- actions world
-        let chosenIndex = (min (length actions') $ max 0 (Map.findWithDefault 0 choiceId $ worldUiSelections world))
+        let chosenIndex = (min (length actions' - 1) $ max 0 (Map.findWithDefault 0 choiceId $ worldUiSelections world))
         return $ snd (actions' !! chosenIndex) $ world
       else return world
     _ -> return world
@@ -278,7 +281,7 @@ handleMenuClick position world =
           if isEnable'
           then do
             actions' <- actions world
-            let chosenIndex = (min (length actions') $ max 0 (Map.findWithDefault 0 choiceId $ worldUiSelections world))
+            let chosenIndex = (min (length actions' - 1) $ max 0 (Map.findWithDefault 0 choiceId $ worldUiSelections world))
             return $ snd (actions' !! chosenIndex) $ world
           else return world
         _ -> return world
@@ -291,6 +294,32 @@ moveMenuSelection amount world =
       selection = menuSelection world
       next = if itemCount == 0 then 0 else (selection + amount + itemCount) `mod` itemCount
   in world { menuSelection = next }
+
+moveChoiceSelection :: Int -> World -> IO World
+moveChoiceSelection amount world = do
+  let selection = menuSelection world
+  case worldCurrentActivity world of
+    Nothing -> return world
+    Just activity -> do
+      let element = (activityMenuElements activity) !! selection
+      case element of
+          acl@ActivityChoiceList
+            { activityChoices = choices
+            , activityChoiceId = choiceId
+            , activityElementIsEnable = isEnable } -> do
+              isEnable' <- isEnable world
+              if isEnable'
+              then do
+                choices' <- choices world
+                let currentChoice = Map.findWithDefault 0 choiceId (worldUiSelections world)
+                    itemCount = length choices'
+                    next = if itemCount == 0
+                      then 0 
+                      else (currentChoice + amount + itemCount) `mod` itemCount
+                let action = snd $ choices' !! next
+                checkActivitySelections $ world { worldUiSelections = Map.insert choiceId next (worldUiSelections world) }
+              else return world
+          _ -> return world
 
 handleEvent :: Event -> World -> IO World
 handleEvent (EventKey (Char 'p') Down _ _) world
@@ -319,6 +348,14 @@ handleEvent (EventKey (Char 'w') Down _ _) world
   | isMenuOpen (gameMode world) = return $ moveMenuSelection (-1) world
 handleEvent (EventKey (Char 's') Down _ _) world
   | isMenuOpen (gameMode world) = return $ moveMenuSelection 1 world
+handleEvent (EventKey (Char 'a') Down _ _) world
+  | isMenuOpen (gameMode world) = do
+    newWorld <- moveChoiceSelection (-1) world
+    return newWorld
+handleEvent (EventKey (Char 'd') Down _ _) world
+  | isMenuOpen (gameMode world) =  do
+    newWorld <- moveChoiceSelection 1 world
+    return newWorld
 handleEvent (EventKey (SpecialKey KeyUp) Down _ _) world
   | isMenuOpen (gameMode world) = return $ moveMenuSelection (-1) world
 handleEvent (EventKey (SpecialKey KeyDown) Down _ _) world
@@ -397,26 +434,29 @@ handleInput dt w =
 
 updateWorld :: Float -> World -> IO World
 updateWorld dt w = do
-  let !dt' = min dt 0.25
-  (w', stats) <- oldUpdateWorld dt' w
-  now <- getMonotonicTime
+  if worldExitReason w /= NoWorldExit
+    then exitPlay >> return w
+    else do
+      let !dt' = min dt 0.25
+      (w', stats) <- oldUpdateWorld dt' w
+      now <- getMonotonicTime
 
-  let wps = worldPerformanceStats w'
-      !elapsed = now - tpsLastTime wps
-      (frames', lastTime', display', stats') =
-        if elapsed >= fpsDisplayRefreshRate
-          then (0, now, fromIntegral (tpsFrames wps) / elapsed, stats)
-          else (tpsFrames wps, tpsLastTime wps, tpsDisplay wps, updateStats wps)
+      let wps = worldPerformanceStats w'
+          !elapsed = now - tpsLastTime wps
+          (frames', lastTime', display', stats') =
+            if elapsed >= fpsDisplayRefreshRate
+              then (0, now, fromIntegral (tpsFrames wps) / elapsed, stats)
+              else (tpsFrames wps, tpsLastTime wps, tpsDisplay wps, updateStats wps)
 
-  return $ w'
-    { timePassed = timePassed w + realToFrac dt'
-    , worldPerformanceStats = (worldPerformanceStats w')
-      { tpsFrames = frames' + 1
-      , tpsLastTime = lastTime'
-      , tpsDisplay = display'
-      , updateStats = stats'
-      }
-    }
+      return $ w'
+        { timePassed = timePassed w + realToFrac dt'
+        , worldPerformanceStats = (worldPerformanceStats w')
+          { tpsFrames = frames' + 1
+          , tpsLastTime = lastTime'
+          , tpsDisplay = display'
+          , updateStats = stats'
+          }
+        }
 
 
 oldUpdateWorld :: Float -> World -> IO (World, UpdatePerformanceStats)
@@ -556,6 +596,8 @@ main = do
 
   videoSettings <- defaultVideoSettings
 
+  putStrLn (show videoSettings)
+
   uiSelections <- uiSelectionsFromVideoSettings videoSettings
 
   newWorld <- runGame
@@ -597,8 +639,9 @@ runGame world = do
             (videoResolution videoSettings)
             (0, 0)
 
+  putStrLn (show videoSettings)
 
-  playWithResultIO
+  newWorld <- playWithResultIO
     display
     backgroundColor
     (lockFpsRef world)
@@ -607,3 +650,14 @@ runGame world = do
     render
     handleEvent
     updateWorld
+
+  putStrLn (show $ worldVideoSettings newWorld)
+
+  putStrLn (show $ worldScore newWorld)
+
+  case worldExitReason newWorld of
+    ExitGame -> return $ newWorld { worldExitReason = NoWorldExit }
+    RestartWindow -> runGame $ newWorld { worldExitReason = NoWorldExit }
+    NoWorldExit -> do
+      putStrLn "Invalid option"
+      return $ newWorld { worldExitReason = NoWorldExit }

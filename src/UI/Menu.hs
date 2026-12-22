@@ -31,6 +31,29 @@ data MenuAction
   | UpgradeBloodExplosion
   | CloseLootbox
 
+checkActivitySelections :: World -> IO World
+checkActivitySelections world = do
+  case worldCurrentActivity world of
+    Nothing -> return world
+    Just activity -> helper world (activityMenuElements activity) 
+  
+  where
+    helper world (acl@ActivityChoiceList { activityChoices = choices
+            , activityChoiceId = choiceId
+            , activityElementIsEnable = isEnable } : elems) = do
+      choices' <- choices world
+      let currentChoice = Map.findWithDefault 0 choiceId (worldUiSelections world)
+          itemCount = length choices'
+          next = if itemCount == 0
+            then 0 
+            else (currentChoice + itemCount) `mod` itemCount
+      let action = snd $ choices' !! next
+      helper (action $ world { worldUiSelections = Map.insert choiceId next (worldUiSelections world) }) elems
+
+    helper world (_:elems) = helper world elems
+    helper world [] = return world
+      
+
 
 mainMenuActivity :: ActivityMenu
 mainMenuActivity = ActivityMenu
@@ -53,7 +76,7 @@ mainMenuActivity = ActivityMenu
       { activityElementName = \_ -> return "Quit game"
       , activityElementIcon = \_ -> return mempty
       , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> exitPlay >> return w
+      , activityButtonAction = \w -> return w { worldExitReason = ExitGame }
       }
     ]
   }
@@ -103,11 +126,11 @@ settingsActivity = ActivityMenu
     , ActivityChoiceList
       { activityElementName = \_ -> return "Active Monitor"
       , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \w -> return $ (videoScreenMode $ worldNotConfirmedVideoSettings w) == FullScreenMode
+      , activityElementIsEnable = \w -> return $ (videoScreenMode $ worldNotConfirmedVideoSettings w) /= WindowedMode
       , activityChoiceId = "monitorNumber"
       , activityChoices = \w -> do
         monitors <- getMonitors
-        return $ map (\i -> (show i, \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoSelectedMonitor = i } } )) ([0..(length monitors)])
+        return $ map (\i -> (show i, \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoSelectedMonitor = i } } )) ([0..(length monitors - 1)])
       }
     , ActivityChoiceList
       { activityElementName = \_ -> return "Resolution"
@@ -138,7 +161,7 @@ settingsActivity = ActivityMenu
       { activityElementName = \_ -> return "Confirm"
       , activityElementIcon = \_ -> return mempty
       , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Just settingsActivity }
+      , activityButtonAction = \w -> return w { worldExitReason = RestartWindow, worldVideoSettings = worldNotConfirmedVideoSettings w, worldCurrentActivity = Just mainMenuActivity }
       }
     , ActivityButton
       { activityElementName = \_ -> return "Back"
@@ -154,7 +177,7 @@ uiSelectionsFromVideoSettings vs = do
   monitors <- getMonitors
 
   let monitorNumber = videoSelectedMonitor vs
-  if length monitors == 0 || monitorNumber < length monitors || monitorNumber > 0
+  if length monitors == 0 || monitorNumber >= length monitors || monitorNumber < 0
     then return Map.empty
     else do
       displayModes <- getDisplayModes 0
@@ -262,8 +285,8 @@ menuOverlay world
       actions' <- actions world
       when (length actions' == 0) $ putStrLn "Actions list is empty"
       let chosenIndex = Map.findWithDefault 0 choiceId (worldUiSelections world)
-      let chosenIndex' = min (length actions') $ max 0 chosenIndex
-          (optionLabel, _) = actions' !! chosenIndex'
+      let chosenIndex' = min (length actions' - 1) $ max 0 chosenIndex
+      let (optionLabel, _) = actions' !! chosenIndex'
           caption = translate (-170) (y - 8) $ color white $ scale 0.18 0.18 $ text label'
       caption2 <- rightAlignedTextIO 0.18 optionLabel
       let caption2' = translate 170 (y - 8) $ color white $ caption2
