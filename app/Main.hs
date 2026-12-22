@@ -401,7 +401,7 @@ handleEvent (EventKey (SpecialKey KeyF6) Down _ _) world = changeFPSandTPS 90 wo
 handleEvent (EventKey (SpecialKey KeyF7) Down _ _) world = changeFPSandTPS 120 world
 handleEvent (EventKey (SpecialKey KeyF8) Down _ _) world = changeFPSandTPS 144 world
 handleEvent (EventKey (SpecialKey KeyF9) Down _ _) world = changeFPSandTPS 1000 world
-handleEvent (EventKey (SpecialKey KeyEsc) Down _ _) world = exitPlay >> return world
+handleEvent (EventKey (SpecialKey KeyEsc) Down _ _) world = return world { gameMode = CustomMenu, worldCurrentActivity = Just pauseMenuActivity }
 handleEvent (EventKey (Char '`') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowFPS = not $ debugShowFPS $ worldDebugSettings world } }
 handleEvent (EventKey (Char '=') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowMenu = not $ debugShowMenu $ worldDebugSettings world } }
 handleEvent (EventKey (Char '-') Down _ _) world = return world { worldDebugSettings = (worldDebugSettings world) { debugShowPieChart = not $ debugShowPieChart $ worldDebugSettings world } }

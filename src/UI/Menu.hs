@@ -40,7 +40,7 @@ mainMenuActivity = ActivityMenu
       { activityElementName = \_ -> return "Start new game"
       , activityElementIcon = \_ -> return mempty
       , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Nothing, gameMode = Playing }
+      , activityButtonAction = \w -> return w { worldCurrentActivity = Nothing, gameMode = Playing } -- TODO make is new game
       }
     , ActivityButton
       { activityElementName = \_ -> return "Settings"
@@ -53,6 +53,32 @@ mainMenuActivity = ActivityMenu
       , activityElementIcon = \_ -> return mempty
       , activityElementIsEnable = \_ -> return True
       , activityButtonAction = \w -> exitPlay >> return w
+      }
+    ]
+  }
+
+pauseMenuActivity :: ActivityMenu
+pauseMenuActivity = ActivityMenu
+  { activityMenuTitle = "Pause"
+  , activityMenuId = "pauseMenu"
+  , activityMenuElements =
+    [ ActivityButton
+      { activityElementName = \_ -> return "Resume"
+      , activityElementIcon = \_ -> return mempty
+      , activityElementIsEnable = \_ -> return True
+      , activityButtonAction = \w -> return w { worldCurrentActivity = Nothing, gameMode = Playing }
+      }
+    , ActivityButton
+      { activityElementName = \_ -> return "Settings"
+      , activityElementIcon = \_ -> return mempty
+      , activityElementIsEnable = \_ -> return True
+      , activityButtonAction = \w -> return w { worldCurrentActivity = Just settingsActivity }
+      }
+    , ActivityButton
+      { activityElementName = \_ -> return "To main menu"
+      , activityElementIcon = \_ -> return mempty
+      , activityElementIsEnable = \_ -> return True
+      , activityButtonAction = \w -> return w { worldCurrentActivity = Just mainMenuActivity }
       }
     ]
   }
