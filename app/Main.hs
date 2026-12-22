@@ -605,12 +605,14 @@ main = do
         [1..200]
 
 
-  playIO
+  newWorld <- playWithResultIO
     (InWindow gameWindowTitle resolution (100, 100))
     backgroundColor
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
     initialWorld' { timePassed = startTime, worldSpritePool = spritePool, worldDebugSettings = (worldDebugSettings initialWorld') { debugShowFPS = True, debugShowMenu = True } }
+
+  putStrLn (show $ worldScore newWorld)
     render
     handleEvent
     updateWorld
