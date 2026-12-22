@@ -28,7 +28,6 @@ import World
 import VectorMath
 import StringUtils
 import Enemies.Villager
-import Abilities.BloodExplosion
 import Update
 import UI.Cooldown
 import UI.HealthBar
@@ -39,43 +38,10 @@ import SpritePool
 import UI.Menu
 import UI.UI
 
+import Scenes.LevelFirstScene
+
 resolution :: (Int, Int)
 resolution = (1280, 720)
-
-
-targetRenderComponent :: Entity -> Component
-targetRenderComponent entity = Component
-  { componentEntity = entity
-  , componentData = RenderData "Wall" 0 False
-  , componentPicture = NoPicture
-  , componentUpdate = 
-    (\_ comp w -> 
-      let Just (TransformData pos _) = findTransformDataByEntity w entity
-      in (comp { componentPicture = StaticPicture $ translateByVector pos $ color rose $ rectangleSolid 60 20 }, [])
-    )
-  }
-
-targetMovementComponent :: Entity -> Position -> Velocity -> Component
-targetMovementComponent entity position velocity = Component
-  { componentEntity = entity
-  , componentData = TransformData position velocity
-  , componentPicture = NoPicture
-  , componentUpdate = 
-    (\dt comp w -> 
-      let TransformData pos@(Vector2 x y) vel@(Vector2 vx vy) = componentData comp
-          (nx, nvx)
-            | x > 250  = (250, -abs vx)
-            | x < -250 = (-250, abs vx)
-            | otherwise = (x, vx)
-          (ny, nvy)
-            | y > 250  = (250, -abs vy)
-            | y < -250 = (-250, abs vy)
-            | otherwise = (y, vy)
-
-          newComp = comp { componentData = TransformData (Vector2 nx ny) (Vector2 nvx nvy) }
-      in (newComp, [])
-    )
-  }
 
 maxUpdateTPS :: Int
 maxUpdateTPS = 1000
@@ -147,22 +113,6 @@ render w = do
     shouldItBeRendered filterFunc (Component { componentData = (RenderData layer _ _) }) = (runLayerFilter filterFunc) layer
     shouldItBeRendered _ _ = debugMenu w
 
-spawnVillagerButtonComponent :: Entity -> Component
-spawnVillagerButtonComponent entity = Component
-  { componentEntity = entity
-  , componentData = CooldownData 0.1 0
-  , componentPicture = NoPicture
-  , componentUpdate = updateSpawnVillagerButtonComponent
-  }
-
-updateSpawnVillagerButtonComponent dt comp w =
-  let (CooldownData duration cooldown) = componentData comp
-      isShot = inputActionRightButton $ processInputState $ worldInputState w
-  in 
-    (comp { componentData = CooldownData duration (if cooldown > 0 then cooldown - dt else if isShot then duration else 0) }
-    , if cooldown <= 0 && isShot then [ CustomAction (\w -> spawnVillager w (getMousePositionInWorld w)) ] else []
-    )
-
 changeTPS :: Int -> World -> IO ()
 changeTPS tps world =
   writeIORef (lockFpsRef world) tps
@@ -189,22 +139,6 @@ isNearLootbox world =
     Just (TransformData position _) ->
       distance (playerPosition $ player world) position <= 100
     _ -> False
-
-lootboxRenderComponent :: Entity -> Component
-lootboxRenderComponent entity = Component
-  { componentEntity = entity
-  , componentData = RenderData "Object" 1 False
-  , componentPicture = DynamicPicture $ \world _ ->
-      case findTransformDataByEntity world entity of
-        Just (TransformData position _) ->
-          translateByVector position $ Pictures
-            [ color (makeColor 0.4 0.2 0.08 1) $ rectangleSolid 40 34
-            , color (makeColor 0.8 0.55 0.2 1) $ rectangleSolid 8 38
-            , translate 0 8 $ color (makeColor 0.95 0.75 0.3 1) $ rectangleSolid 14 10
-            ]
-        _ -> mempty
-  , componentUpdate = componentNothingUpdate
-  }
 
 lootboxPrompt :: World -> Picture
 lootboxPrompt world
@@ -512,7 +446,7 @@ oldUpdateWorld dt w = do
     let (newEntities, events) = unzipMap
           $ Map.mapWithKey
             (\(Entity _ name) ed ->
-              if elem name ["Player", "Wall", "Debug Menu", "Camera", "Camera 2"]
+              if elem name ["Player", "Wall", "UI", "Camera", "Camera 2"]
                 then
                   let compsAndEvents = map (
                         \comp -> (componentUpdate comp) dt comp w'
@@ -586,31 +520,18 @@ main = do
   spritePool <- loadSprites
 
   let cameraEntity = Entity 2 "Camera"
-      playerEntity = Entity 3 "Player"
-      uiEntity = Entity 1 "UI"
-      initialWorld = initWorldWithComponents
-        Player { playerPosition = Vector2 0 0, score = 0, playerEntityId = playerEntity, playerDirection = 1 }
-        [ gridRenderComponent (Entity 4 "Grid")
-        , pistolComponent (Entity 3 "Player") 0.5
-        , targetMovementComponent (Entity 8 "Wall") (Vector2 0 150) (Vector2 70 150)
-        , targetRenderComponent (Entity 8 "Wall")
-        , rectangleColliderComponent (Entity 8 "Wall") 60 20 zeroVector
-        , targetMovementComponent (Entity 6 "Wall") (Vector2 0 150) (Vector2 150 0)
-        , targetRenderComponent (Entity 6 "Wall")
-        , rectangleColliderComponent (Entity 6 "Wall") 60 20 zeroVector
-        , targetMovementComponent (Entity 7 "Wall") (Vector2 0 150) (Vector2 150 70)
-        , targetRenderComponent (Entity 7 "Wall")
-        , rectangleColliderComponent (Entity 7 "Wall") 60 20 zeroVector
-        , transformComponent lootboxEntity (Vector2 0 100) zeroVector
-        , lootboxRenderComponent lootboxEntity
-        , spawnVillagerButtonComponent playerEntity
-        , bloodExplosionComponent playerEntity
-        ]
-        cameraEntity
-        resolution
-        lockFps
-        lockFps2
-        fpsRef
+      playerEntity = Entity 1 "Player"
+      initialWorld = loadScene
+        (initWorldWithComponents
+          Player { playerPosition = Vector2 0 0, score = 0, playerEntityId = playerEntity, playerDirection = 1 }
+          []
+          cameraEntity
+          resolution
+          lockFps
+          lockFps2
+          fpsRef
+        )
+        levelFirstScene
 
   let spawnAtIndex currentWorld index =
         let angle = fromIntegral index * 2 * pi / 200
@@ -622,12 +543,7 @@ main = do
   let initialWorld' =
         foldr
         (\_ w -> spawnVillager w (Vector2 0 0))
-        (addEntities initialWorld
-          [ playerEntityData playerEntity
-          , cameraEntityData cameraEntity playerEntity
-          , cameraEntityData (Entity 11 "Camera 2") (Entity 8 "Wall")
-          , uiEntityData uiEntity playerEntity
-          ])
+        initialWorld
         [1..200]
 
   monitors <- getMonitors
