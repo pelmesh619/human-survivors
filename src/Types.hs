@@ -263,6 +263,7 @@ data Scene = Scene
   { sceneEntities :: [EntityData]
   , scenePlayerEntity :: Entity
   , sceneMainCameraEntity :: Entity
+  , scenePostLoading :: World -> Scene -> World
   }
 
 data GameMode
