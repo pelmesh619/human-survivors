@@ -124,7 +124,8 @@ render w = do
   gamePicture <- (mconcat <$>) $ sequence $
     (map (\c -> fmap cameraRelative $ (handlePicture (1 / currentCameraScale)) c) $ gameObjectsPicture)
     ++ (map (handlePicture  (1 / currentCameraScale)) $ interfacePicture)
-  return $ gamePicture <> gameplayHint w <> lootboxPrompt w <> menuOverlay w
+  menuOverlayPic <- menuOverlay w
+  return $ gamePicture <> gameplayHint w <> lootboxPrompt w <> menuOverlayPic
 
   where
     handlePicture :: Float -> Component -> IO Picture
@@ -608,6 +609,8 @@ main = do
         , targetMovementComponent (Entity 7 "Wall") (Vector2 0 150) (Vector2 150 70)
         , targetRenderComponent (Entity 7 "Wall")
         , rectangleColliderComponent (Entity 7 "Wall") 60 20 zeroVector
+        , transformComponent lootboxEntity (Vector2 0 100) zeroVector
+        , lootboxRenderComponent lootboxEntity
         , spawnVillagerButtonComponent playerEntity
         , bloodExplosionComponent playerEntity
         , cooldownUIComponent
@@ -623,6 +626,13 @@ main = do
         lockFps
         lockFps2
         fpsRef
+
+  let spawnAtIndex currentWorld index =
+        let angle = fromIntegral index * 2 * pi / 200
+            radius = 220
+        in spawnVillager currentWorld
+             (Vector2 (radius * cos angle) (radius * sin angle))
+      initialWorld' = foldl' spawnAtIndex initialWorld [0..199]
 
   let initialWorld' =
         foldr
