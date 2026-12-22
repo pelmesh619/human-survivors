@@ -1,14 +1,21 @@
 module UI.Menu where
 
-import Data.List (findIndex, foldl')
+import Data.List (findIndex, foldl', elemIndex)
+import Data.Maybe (fromMaybe)
 import Data.Containers.ListUtils (nubOrd)
+import Control.Monad
+
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
 
 import Graphics.Gloss
+import Graphics.Gloss.Interface.IO.Game
 import Graphics.Gloss.Interface.IO.Display
 
 import Types
 import World
 import Camera
+import StringUtils
 
 data MenuAction
   = StartNewGame
