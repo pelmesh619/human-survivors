@@ -78,9 +78,10 @@ targetMovementComponent entity position velocity = Component
 maxUpdateTPS :: Int
 maxUpdateTPS = 1000
 
-render :: IORef RenderFPS -> World -> IO Picture
-render fpsRef w = do
+render :: World -> IO Picture
+render w = do
   now <- getMonotonicTime
+  let fpsRef = (fpsStats $ worldPerformanceStats w)
   fpsData <- readIORef fpsRef
   let elapsed = now - rLastTime fpsData
       newFrames = rFrames fpsData + 1
@@ -610,6 +611,6 @@ main = do
     (lockFpsRef initialWorld')
     (lockFpsRef2 initialWorld')
     initialWorld' { timePassed = startTime, worldSpritePool = spritePool, worldDebugSettings = (worldDebugSettings initialWorld') { debugShowFPS = True, debugShowMenu = True } }
-    (render fpsRef)
+    render
     handleEvent
     updateWorld
