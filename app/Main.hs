@@ -37,6 +37,7 @@ import Weapons.AutoPistol
 import Weapons.Pistol
 import SpritePool
 import UI.Menu
+import UI.UI
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -589,17 +590,8 @@ main = do
       uiEntity = Entity 1 "UI"
       initialWorld = initWorldWithComponents
         Player { playerPosition = Vector2 0 0, score = 0, playerEntityId = playerEntity, playerDirection = 1 }
-        [ Component
-          uiEntity
-          (RenderData "UI" 100 True)
-          (DynamicPictureIO (\w _ -> do
-              displayText <- rightAlignedTextIO 0.2 ("Score: " ++ show (worldScore w))
-              return $ translateByVector (screenTopRightCorner w `addVec` (Vector2 (-30) (-40))) $ color white $ displayText))
-          componentNothingUpdate
-        , gridRenderComponent (Entity 4 "Grid")
+        [ gridRenderComponent (Entity 4 "Grid")
         , pistolComponent (Entity 3 "Player") 0.5
-        -- , tpsCounterRenderComponent (Entity 5 "FPS Counter") "1" 0 fpsDisplayRefreshRate 0
-        , displayDebugRenderComponent (Entity (-1) "Debug Menu")
         , targetMovementComponent (Entity 8 "Wall") (Vector2 0 150) (Vector2 70 150)
         , targetRenderComponent (Entity 8 "Wall")
         , rectangleColliderComponent (Entity 8 "Wall") 60 20 zeroVector
@@ -613,13 +605,6 @@ main = do
         , lootboxRenderComponent lootboxEntity
         , spawnVillagerButtonComponent playerEntity
         , bloodExplosionComponent playerEntity
-        , cooldownUIComponent
-          uiEntity
-          playerEntity
-          "BloodExplosion"
-          "Q"
-          (Vector2 (-100) (-280))
-        , healthBarUIComponent uiEntity playerEntity
         ]
         cameraEntity
         resolution
@@ -637,7 +622,12 @@ main = do
   let initialWorld' =
         foldr
         (\_ w -> spawnVillager w (Vector2 0 0))
-        (addEntities initialWorld [playerEntityData playerEntity, cameraEntityData cameraEntity playerEntity, cameraEntityData (Entity 11 "Camera 2") (Entity 8 "Wall")])
+        (addEntities initialWorld
+          [ playerEntityData playerEntity
+          , cameraEntityData cameraEntity playerEntity
+          , cameraEntityData (Entity 11 "Camera 2") (Entity 8 "Wall")
+          , uiEntityData uiEntity playerEntity
+          ])
         [1..200]
 
   monitors <- getMonitors

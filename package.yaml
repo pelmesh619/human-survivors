@@ -61,6 +61,7 @@ library:
     - UI.Cooldown
     - UI.HealthBar
     - UI.Menu
+    - UI.UI
     - Utils.Utils
     - Weapons.Pistol
     - Weapons.AutoPistol
