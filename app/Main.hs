@@ -3,7 +3,6 @@
 module Main (main) where
 
 import Camera
-import ComponentUtils
 import Constants
 import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.List (partition, sortOn)
@@ -42,7 +41,7 @@ render w = do
       newFrames = rFrames fpsData + 1
 
   -- dynamic lock for TPS helps to balance CPU core between render and update calls
-  currentFps <-
+  _ <-
     if elapsed >= fpsDisplayRefreshRate
       then do
         let !realFps = fromIntegral newFrames / elapsed
@@ -286,7 +285,6 @@ handleMenuClick position world =
               return $ snd (actions' !! chosenIndex) $ world
             else return world
         _ -> return world
-        [] -> return world
     Nothing -> return world
 
 moveMenuSelection :: Int -> World -> World
@@ -304,7 +302,7 @@ moveChoiceSelection amount world = do
     Just activity -> do
       let element = (activityMenuElements activity) !! selection
       case element of
-        acl@ActivityChoiceList
+        ActivityChoiceList
           { activityChoices = choices,
             activityChoiceId = choiceId,
             activityElementIsEnable = isEnable
@@ -319,7 +317,6 @@ moveChoiceSelection amount world = do
                       if itemCount == 0
                         then 0
                         else (currentChoice + amount + itemCount) `mod` itemCount
-                let action = snd $ choices' !! next
                 checkActivitySelections $ world {worldUiSelections = Map.insert choiceId next (worldUiSelections world)}
               else return world
         _ -> return world
@@ -389,13 +386,13 @@ handleEvent (EventKey (Char '-') Down _ _) world = return world {worldDebugSetti
 handleEvent (EventKey (Char '0') Down _ _) world = return world {worldDebugSettings = (worldDebugSettings world) {debugShowColliders = not $ debugShowColliders $ worldDebugSettings world}}
 handleEvent (EventKey (Char '9') Down _ _) world = return world {activeCamera = (Entity 2 "Camera")}
 handleEvent (EventKey (Char '8') Down _ _) world = return world {activeCamera = (Entity 11 "Camera 2")}
-handleEvent ev@(EventKey key Down _ _) w =
+handleEvent (EventKey key Down _ _) w =
   if gameMode w /= Playing
     then return w
     else
       let wis = worldInputState w
        in return $ w {worldInputState = addKeyToInputState key wis}
-handleEvent ev@(EventKey key Up _ _) w =
+handleEvent (EventKey key Up _ _) w =
   let wis = worldInputState w
       newWis = case key of
         MouseButton WheelUp -> removeKeyOnNextFrameFromInputState key wis
@@ -414,8 +411,7 @@ handleEvent (EventMotion mouse) w
   | otherwise =
       let wis = worldInputState w
        in return $ w {worldInputState = wis {inputStateMouse = mouse}}
-handleEvent (EventResize resolution) w = return $ w {screenResolution = resolution}
-handleEvent _ w = return $ w
+handleEvent (EventResize newResolution) w = return $ w {screenResolution = newResolution}
 
 addKeyToInputState :: Key -> InputState -> InputState
 addKeyToInputState key inputState =
@@ -435,6 +431,7 @@ removeKeyOnNextFrameFromInputState key inputState =
     then inputState
     else inputState {keysToRemoveOnNextFrame = key : (keysToRemoveOnNextFrame inputState)}
 
+handleInput :: Float -> World -> World
 handleInput dt w =
   let newW = w {worldInputState = updateInputState $ worldInputState w}
       inputAction = processInputState (worldInputState newW)
@@ -512,10 +509,10 @@ oldUpdateWorld dt w = do
 
     return $
       ( foldr
-          ( \event w ->
+          ( \event world ->
               case event of
-                DestroyEntity entity -> w {worldEntityComponents = Map.delete entity $ worldEntityComponents w}
-                _ -> w
+                DestroyEntity entity -> world {worldEntityComponents = Map.delete entity $ worldEntityComponents world}
+                _ -> world
           )
           newW
           events',
@@ -526,7 +523,6 @@ oldUpdateWorld dt w = do
 
   return (newW'', UpdatePerformanceStats s1 s2 s3 s4 s5 s6 s7 s8)
   where
-    isTransform = hasComponentData TransformData
     isManaged Component {componentData = TransformData _ _} = True
     isManaged Component {componentData = LifetimeData _} = True
     isManaged Component {componentData = ColliderData _ _} = True
@@ -634,7 +630,7 @@ main = do
 runGame :: World -> IO World
 runGame world = do
   let videoSettings = worldVideoSettings world
-  let display = case videoScreenMode videoSettings of
+  let displayMode = case videoScreenMode videoSettings of
         WindowedMode ->
           InWindow
             gameWindowTitle
@@ -657,7 +653,7 @@ runGame world = do
 
   newWorld <-
     playWithResultIO
-      display
+      displayMode
       backgroundColor
       (lockFpsRef world)
       (lockFpsRef2 world)
