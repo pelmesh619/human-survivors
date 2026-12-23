@@ -237,8 +237,6 @@ data World = World
     timePassed :: !Double,
     worldEntityCounter :: Integer,
     screenResolution :: (Int, Int),
-    lastUpdate :: !Double,
-    accumulator :: !Double,
     worldPerformanceStats :: PerformanceStats,
     lockFpsRef :: !(IORef Int),
     lockFpsRef2 :: !(IORef Double),

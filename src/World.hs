@@ -137,7 +137,6 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
     , timePassed = 0
     , worldEntityCounter = 0
     , screenResolution = resolution
-    , lastUpdate = 0
     , worldPerformanceStats = PerformanceStats
       { tpsFrames   = 0
       , tpsLastTime = 0
@@ -146,7 +145,6 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
       , componentUpdateCalls = 0
       , updateStats = emptyUpdatePerformanceStats
       }
-    , accumulator = 0
     , lockFpsRef = lockFpsRef
     , lockFpsRef2 = lockFpsRef2
     , worldDebugSettings = DebugSettings False False False False
