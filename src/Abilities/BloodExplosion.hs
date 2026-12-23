@@ -76,7 +76,7 @@ bloodExplosionUpdate dt comp ed world =
 
 bloodExplosion :: World -> IO World
 bloodExplosion world = do
-  let origin = playerPosition (player world)
+  let origin = playerPosition (worldPlayer world)
 
       affectEntity ed =
         if isEnemy ed
@@ -136,7 +136,7 @@ bloodExplosion world = do
 
   return $ spawnExplosionVisual origin $ changeComponentDataByEntity world
     { worldEntityComponents = entities, worldScore = worldScore world + sum (Map.elems damagedEnemies)
-    } (playerEntityId $ player world) HealthData (\(HealthData hp totalHp) -> HealthData (min (hp + 5) totalHp) totalHp)
+    } (playerEntityId $ worldPlayer world) HealthData (\(HealthData hp totalHp) -> HealthData (min (hp + 5) totalHp) totalHp)
 
 
 explosionRenderComponent

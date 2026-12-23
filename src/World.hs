@@ -23,7 +23,7 @@ handleWorldEvent (DestroyEntity entity) world = return $ removeEntity world enti
 handleWorldEvent (PlayerHit _) world =
   return $ world
     { worldScore = worldScore world + 1
-    , player = (player world)
+    , worldPlayer = (worldPlayer world)
         { playerPosition = Vector2 0 (-150) }
     }
 handleWorldEvent EmptyEvent world = return $ world
@@ -109,8 +109,8 @@ addComponent w comp = addComponents w [comp]
 loadScene :: World -> Scene -> World
 loadScene w scene = 
   let newW = w
-        { player = (player w) { playerPosition = zeroVector, playerEntityId = scenePlayerEntity scene }
-        , activeCamera = sceneMainCameraEntity scene
+        { worldPlayer = (worldPlayer w) { playerPosition = zeroVector, playerEntityId = scenePlayerEntity scene }
+        , worldActiveCamera = sceneMainCameraEntity scene
         , worldEntityComponents = Map.empty }
   in (scenePostLoading scene) (addEntities newW (sceneEntities scene)) scene
 
@@ -129,11 +129,11 @@ initWorld
   -> World
 initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderFpsRef = addEntities
   World
-    { player = player
+    { worldPlayer = player
     , worldEntityComponents = Map.empty
     , worldScore = 0
     , worldInputState = InputState [] [] [] (0, 0)
-    , activeCamera = cameraEntity
+    , worldActiveCamera = cameraEntity
     , timePassed = 0
     , worldEntityCounter = 0
     , screenResolution = resolution

@@ -24,7 +24,7 @@ updateVillagerAI speed dt comp w =
   let Just (TransformData enemyPos _) =
         findTransformDataByEntity w (componentEntity comp)
 
-      playerPos = playerPosition $ player w
+      playerPos = playerPosition $ worldPlayer w
 
       direction = playerPos `subVec` enemyPos
       distance = lenVec direction
@@ -63,7 +63,7 @@ villagerRenderComponent entity = Component
     \w _ ->
       let Just (TransformData pos _) = findTransformDataByEntity w entity
       in case getSprite w "villager" of
-          Just pic -> translateByVector pos $ scale (fromIntegral $ playerDirection $ player w) 1 $ pic
+          Just pic -> translateByVector pos $ scale (fromIntegral $ playerDirection $ worldPlayer w) 1 $ pic
           Nothing  -> mempty
     )
   , componentUpdate = componentNothingUpdate

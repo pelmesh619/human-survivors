@@ -65,7 +65,7 @@ render w = do
         return (rCurrent fpsData)
 
   let cameraPosition = getCameraPosition w
-      Just (CameraData filterFunc currentCameraScale) = findComponentDataByEntity w (activeCamera w) CameraData
+      Just (CameraData filterFunc currentCameraScale) = findComponentDataByEntity w (worldActiveCamera w) CameraData
 
   let (interfacePicture, gameObjectsPicture) =
         partition isInterface $
@@ -126,7 +126,7 @@ isNearLootbox :: World -> Bool
 isNearLootbox world =
   case findTransformDataByEntity world lootboxEntity of
     Just (TransformData position _) ->
-      distance (playerPosition $ player world) position <= 100
+      distance (playerPosition $ worldPlayer world) position <= 100
     _ -> False
 
 lootboxPrompt :: World -> Picture
@@ -160,8 +160,8 @@ startNewGame world =
         foldr (\ed w -> removeEntity w $ entityEntity ed) world (findEntitiesByTag world enemyTag)
       resetWorld =
         withoutEnemies
-          { player =
-              (player withoutEnemies)
+          { worldPlayer =
+              (worldPlayer withoutEnemies)
                 { playerPosition = zeroVector,
                   score = 0
                 },
@@ -173,13 +173,13 @@ startNewGame world =
       healedWorld =
         changeComponentDataByEntity
           resetWorld
-          (playerEntityId $ player resetWorld)
+          (playerEntityId $ worldPlayer resetWorld)
           HealthData
           (\(HealthData _ total) -> HealthData total total)
       resetWeapon =
         setWeapon (autoPistolComponent playerWeaponEntity 0.5) healedWorld
       resetAbility =
-        changeComponentByEntity resetWeapon (playerEntityId $ player resetWeapon) ScriptData $ \component ->
+        changeComponentByEntity resetWeapon (playerEntityId $ worldPlayer resetWeapon) ScriptData $ \component ->
           case componentData component of
             ScriptData _ script ->
               component
@@ -204,7 +204,7 @@ setWeapon weapon world =
 
 upgradeBloodExplosion :: World -> World
 upgradeBloodExplosion world =
-  let owner = playerEntityId $ player world
+  let owner = playerEntityId $ worldPlayer world
    in changeComponentByEntity world owner ScriptData $ \component ->
         case componentData component of
           ScriptData (CooldownData duration remaining) script ->
@@ -384,8 +384,8 @@ handleEvent (EventKey (Char '`') Down _ _) world = return world {worldDebugSetti
 handleEvent (EventKey (Char '=') Down _ _) world = return world {worldDebugSettings = (worldDebugSettings world) {debugShowMenu = not $ debugShowMenu $ worldDebugSettings world}}
 handleEvent (EventKey (Char '-') Down _ _) world = return world {worldDebugSettings = (worldDebugSettings world) {debugShowPieChart = not $ debugShowPieChart $ worldDebugSettings world}}
 handleEvent (EventKey (Char '0') Down _ _) world = return world {worldDebugSettings = (worldDebugSettings world) {debugShowColliders = not $ debugShowColliders $ worldDebugSettings world}}
-handleEvent (EventKey (Char '9') Down _ _) world = return world {activeCamera = (Entity 2 "Camera")}
-handleEvent (EventKey (Char '8') Down _ _) world = return world {activeCamera = (Entity 11 "Camera 2")}
+handleEvent (EventKey (Char '9') Down _ _) world = return world {worldActiveCamera = (Entity 2 "Camera")}
+handleEvent (EventKey (Char '8') Down _ _) world = return world {worldActiveCamera = (Entity 11 "Camera 2")}
 handleEvent (EventKey key Down _ _) w =
   if gameMode w /= Playing
     then return w
@@ -435,7 +435,7 @@ handleInput :: Float -> World -> World
 handleInput dt w =
   let newW = w {worldInputState = updateInputState $ worldInputState w}
       inputAction = processInputState (worldInputState newW)
-   in newW {player = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (player newW)}
+   in newW {worldPlayer = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (worldPlayer newW)}
 
 updateWorld :: Float -> World -> IO World
 updateWorld dt w = do

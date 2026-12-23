@@ -17,7 +17,7 @@ updateAISystem _ w =
         Map.mapWithKey updateEntity (worldEntityComponents w)
     }
   where
-    targetPosition = playerPosition (player w)
+    targetPosition = playerPosition (worldPlayer w)
 
     updateEntity _ entityData =
       let components = entityComponents entityData in
@@ -102,7 +102,7 @@ updateCollisionSystem _ w =
       handleWorldEvents (return newWorld) events
 
   where
-    playerEntity = playerEntityId $ player w
+    playerEntity = playerEntityId $ worldPlayer w
 
     getPlayerCollider world =
       case Map.lookup (playerEntity) (worldEntityComponents world) of

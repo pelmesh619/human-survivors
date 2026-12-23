@@ -38,7 +38,7 @@ updatePistolTimeComponent dt comp ed w =
       [ CustomAction
           (\w ->
             let bulletEntity = Entity (fromIntegral $ worldEntityCounter w + 1) "Bullet"
-                shootVector = getMousePositionInWorld w `subVec` (playerPosition $ player w)
+                shootVector = getMousePositionInWorld w `subVec` (playerPosition $ worldPlayer w)
 
             in shootBullet w bulletEntity shootVector)
       ] else []
@@ -47,7 +47,7 @@ updatePistolTimeComponent dt comp ed w =
 shootBullet :: World -> Entity -> Vector2 Float -> World
 shootBullet w bulletEntity shootVector =
   addComponents w 
-    [ transformComponent bulletEntity (playerPosition $ player w) ((normalize shootVector) `mulVec` 600)
+    [ transformComponent bulletEntity (playerPosition $ worldPlayer w) ((normalize shootVector) `mulVec` 600)
     , limitedTimeComponent bulletEntity 10
     , circleRenderComponent bulletEntity (\_ -> yellow) 10
     , circleColliderComponent bulletEntity (CircleCollider 10 zeroVector)

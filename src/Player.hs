@@ -14,7 +14,7 @@ playerTransformComponent entity pos vel = Component
   { componentEntity = entity
   , componentData = TransformData pos vel
   , componentPicture = NoPicture
-  , componentUpdate = \dt comp w -> (comp { componentData = TransformData (playerPosition $ player w) vel }, [])
+  , componentUpdate = \dt comp w -> (comp { componentData = TransformData (playerPosition $ worldPlayer w) vel }, [])
   }
 
 playerRenderComponent :: Entity -> String -> Component
@@ -25,7 +25,7 @@ playerRenderComponent entity spriteName = Component
     \w _ ->
       let Just (TransformData pos _) = findTransformDataByEntity w entity
       in case getSprite w spriteName of
-          Just pic -> translateByVector pos $ scale (fromIntegral $ playerDirection $ player w) 1 $ pic
+          Just pic -> translateByVector pos $ scale (fromIntegral $ playerDirection $ worldPlayer w) 1 $ pic
           Nothing  -> mempty
     )
   , componentUpdate = componentNothingUpdate

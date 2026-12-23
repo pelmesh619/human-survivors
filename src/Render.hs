@@ -141,12 +141,12 @@ displayDebugRenderComponent entity = Component
           else DynamicPictureIO (
             \w _ -> do
               let fpsRef = fpsStats $ worldPerformanceStats w
-                  Just (CameraData _ currentCameraScale) = findComponentDataByEntity w (activeCamera w) CameraData
+                  Just (CameraData _ currentCameraScale) = findComponentDataByEntity w (worldActiveCamera w) CameraData
               fpsData <- readIORef fpsRef
               targetFps <- readIORef (lockFpsRef2 w)
               targetTps <- readIORef (lockFpsRef w)
               let fps = rCurrent fpsData
-                  (Vector2 playerX playerY) = playerPosition $ player w
+                  (Vector2 playerX playerY) = playerPosition $ worldPlayer w
                   topLeftCorner = screenTopLeftCorner w `addVec` (Vector2 30 (-40))
                   (screenX, screenY) = screenResolution w
                   (videoScreenX, videoScreenY) = videoResolution $ worldVideoSettings w

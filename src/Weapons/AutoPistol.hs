@@ -25,7 +25,7 @@ updateAutoPistolTimeComponent dt comp w =
       [ CustomActionIO
           (\w -> do
             let bulletEntity = Entity (fromIntegral $ worldEntityCounter w + 1) "Bullet"
-                playerPos = playerPosition $ player w
+                playerPos = playerPosition $ worldPlayer w
                 closestEnemy = selectClosestEnemy playerPos Nothing
                         $ map (\ed -> find (hasComponentData TransformData) (entityComponents ed))
                         $ findEntitiesByTag w "Enemy"

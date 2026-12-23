@@ -229,11 +229,11 @@ data WorldExitReason = NoWorldExit | ExitGame | RestartWindow
   deriving (Eq, Show)
 
 data World = World
-  { player :: Player,
+  { worldPlayer :: Player,
     worldEntityComponents :: Map Entity EntityData,
     worldScore :: Int,
     worldInputState :: InputState,
-    activeCamera :: Entity,
+    worldActiveCamera :: Entity,
     timePassed :: !Double,
     worldEntityCounter :: Integer,
     screenResolution :: (Int, Int),

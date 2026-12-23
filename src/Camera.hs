@@ -31,12 +31,12 @@ followingCameraUpdate dt comp world =
 
 getCameraPosition :: World -> Position
 getCameraPosition world = 
-  let Just (TransformData position _) = findComponentDataByEntity world (activeCamera world) TransformData
+  let Just (TransformData position _) = findComponentDataByEntity world (worldActiveCamera world) TransformData
     in position
 
 getCameraScale :: World -> Float
 getCameraScale world = 
-  let Just (CameraData { cameraScale = cs }) = findComponentDataByEntity world (activeCamera world) CameraData
+  let Just (CameraData { cameraScale = cs }) = findComponentDataByEntity world (worldActiveCamera world) CameraData
     in cs
 
 getMousePositionInWorld :: World -> Position
