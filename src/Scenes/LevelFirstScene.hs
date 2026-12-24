@@ -23,30 +23,32 @@ levelFirstScene =
     ( \scene ->
         let playerEntity = scenePlayerEntity scene
             uiEntity = (Entity 3 "UI")
+            wall1 = (Entity 6 "Wall")
+            wall2 = (Entity 7 "Wall")
+            wall3 = (Entity 8 "Wall")
+            wall4 = (Entity 11 "Wall")
+            wall5 = (Entity 12 "Wall")
+            wall6 = (Entity 13 "Wall")
+            wall7 = (Entity 14 "Wall")
          in [ cameraEntityData (Entity 11 "Camera 2") (Entity 8 "Wall"),
-              uiEntityData uiEntity playerEntity
+              uiEntityData uiEntity playerEntity,
+              wallEntityData wall1 (60, 20) (Vector2 0 150) (Vector2 150 0),
+              wallEntityData wall2 (60, 20) (Vector2 0 150) (Vector2 150 70),
+              wallEntityData wall3 (60, 20) (Vector2 0 150) (Vector2 70 150),
+              wallEntityData wall4 (520, 20) (Vector2 0 260) zeroVector,
+              wallEntityData wall5 (520, 20) (Vector2 0 (-260)) zeroVector,
+              wallEntityData wall6 (20, 520) (Vector2 260 0) zeroVector,
+              wallEntityData wall7 (20, 520) (Vector2 (-260) 0) zeroVector
             ]
     )
     ( \world scene ->
         let playerEntity = scenePlayerEntity scene
             lootboxEntity = (Entity 9 "Lootbox")
-            wall1 = (Entity 6 "Wall")
-            wall2 = (Entity 7 "Wall")
-            wall3 = (Entity 8 "Wall")
             grid = (Entity 4 "Grid")
          in addComponents
               world
               [ gridRenderComponent grid,
                 pistolComponent playerEntity 0.5,
-                targetMovementComponent wall3 (Vector2 0 150) (Vector2 70 150),
-                targetRenderComponent wall3,
-                rectangleColliderComponent wall3 60 20 zeroVector,
-                targetMovementComponent wall1 (Vector2 0 150) (Vector2 150 0),
-                targetRenderComponent wall1,
-                rectangleColliderComponent wall1 60 20 zeroVector,
-                targetMovementComponent wall2 (Vector2 0 150) (Vector2 150 70),
-                targetRenderComponent wall2,
-                rectangleColliderComponent wall2 60 20 zeroVector,
                 transformComponent lootboxEntity (Vector2 0 100) zeroVector,
                 lootboxRenderComponent lootboxEntity,
                 spawnVillagerButtonComponent playerEntity,
@@ -54,8 +56,25 @@ levelFirstScene =
               ]
     )
 
-targetRenderComponent :: Entity -> Component
-targetRenderComponent entity =
+wallEntityData :: Entity -> (Float, Float) -> Position -> Velocity -> EntityData
+wallEntityData entity (width, height) position velocity =
+  EntityData
+    { entityEntity = entity,
+      entityTags = ["Wall"],
+      entityComponents =
+        [ targetMovementComponent entity position velocity,
+          targetRenderComponent entity width height,
+          rectangleColliderComponent entity width height zeroVector,
+          unstoppableComponent entity
+        ]
+    }
+
+unstoppableComponent :: Entity -> Component
+unstoppableComponent entity =
+  Component entity UnstoppableData NoPicture componentNothingUpdate
+
+targetRenderComponent :: Entity -> Float -> Float -> Component
+targetRenderComponent entity width height =
   Component
     { componentEntity = entity,
       componentData = RenderData "Wall" 0 False,
@@ -63,7 +82,7 @@ targetRenderComponent entity =
       componentUpdate =
         ( \_ comp w ->
             let Just (TransformData pos _) = findTransformDataByEntity w entity
-             in (comp {componentPicture = StaticPicture $ translateByVector pos $ color rose $ rectangleSolid 60 20}, [])
+             in (comp {componentPicture = StaticPicture $ translateByVector pos $ color rose $ rectangleSolid width height}, [])
         )
     }
 
