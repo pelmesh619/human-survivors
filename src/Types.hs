@@ -6,6 +6,7 @@ module Types where
 import Data.Data
 import Data.IORef
 import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Display
 import Graphics.Gloss.Interface.IO.Interact
@@ -40,6 +41,22 @@ data Entity = Entity
     entityName :: String
   }
   deriving (Eq, Show, Ord, Data, Typeable)
+
+data ContactPair = ContactPair Entity Entity
+  deriving (Eq, Show, Ord)
+
+data ContactPhase
+  = ContactEnter
+  | ContactStay
+  | ContactExit
+  deriving (Eq, Show)
+
+data ContactEvent = ContactEvent
+  { contactPair :: ContactPair,
+    contactPhase :: ContactPhase,
+    contactIsTrigger :: Bool
+  }
+  deriving (Eq, Show)
 
 data EntityData = EntityData
   { entityEntity :: Entity,
@@ -141,8 +158,8 @@ data ComponentData
       }
   | AIData AIBehavior Float
   | LifetimeData Float
-  | CollisionStateData Bool
   | ScriptData {scriptDataName :: String, scriptVariables :: Map String ComponentScriptDataType, scriptComponentScript :: ComponentScript}
+  | ProjectileData Float
   | NoData
   deriving (Eq, Show, Data, Typeable)
 
@@ -255,7 +272,8 @@ data World = World
     worldVideoSettings :: VideoSettings,
     worldNotConfirmedVideoSettings :: VideoSettings,
     worldUiSelections :: Map String Int,
-    worldExitReason :: WorldExitReason
+    worldExitReason :: WorldExitReason,
+    worldActiveContacts :: Map ContactPair Bool
   }
 
 debugMenu :: World -> Bool
