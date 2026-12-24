@@ -9,9 +9,12 @@ import World
 import VectorMath
 
 circleColliderComponent :: Entity -> ColliderInfo -> Component
-circleColliderComponent entity collider = Component
+circleColliderComponent = circleColliderComponentWithTrigger False
+
+circleColliderComponentWithTrigger :: Bool -> Entity -> ColliderInfo -> Component
+circleColliderComponentWithTrigger isTrigger entity collider = Component
   { componentEntity = entity
-  , componentData = ColliderData collider False
+  , componentData = ColliderData collider isTrigger
   , componentPicture = DynamicPicture (
     \w px -> if not $ debugShowColliders $ worldDebugSettings w
       then mempty
@@ -30,21 +33,24 @@ circleColliderComponent entity collider = Component
     )
   , componentUpdate = componentNothingUpdate
   }
+rectangleColliderComponent :: Entity -> Float -> Float -> Vector2 Float -> Component
+rectangleColliderComponent = rectangleColliderComponentWithTrigger False
 
-rectangleColliderComponent
-  :: Entity
+rectangleColliderComponentWithTrigger
+  :: Bool
+  -> Entity
   -> Float
   -> Float
   -> Vector2 Float
   -> Component
 
-rectangleColliderComponent entity width height offset =
+rectangleColliderComponentWithTrigger isTrigger entity width height offset =
   Component
     { componentEntity = entity
     , componentData =
         ColliderData
           (RectangleCollider width height offset)
-          False
+          isTrigger
     , componentPicture = DynamicPicture $ \w px ->
         if not (debugShowColliders $ worldDebugSettings w)
         then mempty
