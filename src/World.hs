@@ -2,18 +2,16 @@
 
 module World where
 
+import ComponentUtils
+import Data.Containers.ListUtils (nubOrd)
 import Data.IORef
 import Data.List (find, sortOn)
-import Data.Containers.ListUtils (nubOrd)
-import Data.Maybe (mapMaybe)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
-
+import Data.Maybe (mapMaybe)
 import Graphics.Gloss
-
-import Types
-import ComponentUtils
 import SpritePool
+import Types
 import VectorMath
 
 handleWorldEvent :: WorldEvent -> World -> IO World
@@ -50,8 +48,8 @@ findEntitiesByTag :: World -> String -> [EntityData]
 findEntitiesByTag world tag = mapMaybe (\x -> if elem tag (entityTags x) then Just x else Nothing) $ Map.elems $ worldEntityComponents world
 
 removeEntity :: World -> Entity -> World
-removeEntity world entity = 
-  world { worldEntityComponents = Map.delete entity (worldEntityComponents world) }
+removeEntity world entity =
+  world {worldEntityComponents = Map.delete entity (worldEntityComponents world)}
 
 findComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> Maybe Component
 findComponentByEntity world entity dataConstructor = find (hasComponentData dataConstructor) $ findComponentsByEntity world entity
@@ -61,19 +59,23 @@ findComponentDataByEntity w e ctor = fmap componentData $ findComponentByEntity 
 
 changeComponentByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (Component -> Component) -> World
 changeComponentByEntity w e ctor newComp = case findComponentByEntity w e ctor of
-  (Just oldComponent) -> w
-    { worldEntityComponents = 
-        Map.adjust
-          ( \ed -> ed { 
-              entityComponents = map (\comp -> if comp /= oldComponent then comp else newComp comp) $ entityComponents ed 
-              }
-          )
-          e $ worldEntityComponents w }
+  (Just oldComponent) ->
+    w
+      { worldEntityComponents =
+          Map.adjust
+            ( \ed ->
+                ed
+                  { entityComponents = map (\comp -> if comp /= oldComponent then comp else newComp comp) $ entityComponents ed
+                  }
+            )
+            e
+            $ worldEntityComponents w
+      }
   Nothing -> w
 
 changeComponentDataByEntity :: (DummyConstruct c ComponentData) => World -> Entity -> c -> (ComponentData -> ComponentData) -> World
 changeComponentDataByEntity w e ctor newCompData =
-  changeComponentByEntity w e ctor (\comp -> comp { componentData = newCompData $ componentData comp })
+  changeComponentByEntity w e ctor (\comp -> comp {componentData = newCompData $ componentData comp})
 
 countComponentsByEntity :: World -> Entity -> Int
 countComponentsByEntity w e = helper (Map.lookup e $ worldEntityComponents w)
@@ -81,15 +83,18 @@ countComponentsByEntity w e = helper (Map.lookup e $ worldEntityComponents w)
     helper Nothing = 0
     helper (Just entityData) = length $ entityComponents entityData
 
-addItem :: Ord k => k -> v -> Map k [v] -> Map k [v]
+addItem :: (Ord k) => k -> v -> Map k [v] -> Map k [v]
 addItem k v = Map.insertWith (++) k [v]
 
 addEntities :: World -> [EntityData] -> World
-addEntities w entities = (w
-  { worldEntityCounter = foldr (max) (worldEntityCounter w) $ map (fromIntegral . entityId . entityEntity) entities
-  , worldEntityComponents = Map.unionWith mergeEntities (worldEntityComponents w) $ Map.fromListWith mergeEntities [(entityEntity ent, ent) | ent <- entities]
-  })
-  where mergeEntities x y = y { entityComponents = entityComponents x ++ entityComponents y }
+addEntities w entities =
+  ( w
+      { worldEntityCounter = foldr (max) (worldEntityCounter w) $ map (fromIntegral . entityId . entityEntity) entities,
+        worldEntityComponents = Map.unionWith mergeEntities (worldEntityComponents w) $ Map.fromListWith mergeEntities [(entityEntity ent, ent) | ent <- entities]
+      }
+  )
+  where
+    mergeEntities x y = y {entityComponents = entityComponents x ++ entityComponents y}
 
 worldComponents_ :: World -> [Component]
 worldComponents_ w = mconcat $ (map entityComponents) $ Map.elems (worldEntityComponents w)
@@ -98,7 +103,7 @@ addEntity :: World -> EntityData -> World
 addEntity w entity = addEntities w [entity]
 
 componentToNewEntity :: Component -> EntityData
-componentToNewEntity comp = EntityData { entityEntity = componentEntity comp, entityComponents = [comp], entityTags = [] }
+componentToNewEntity comp = EntityData {entityEntity = componentEntity comp, entityComponents = [comp], entityTags = []}
 
 addComponents :: World -> [Component] -> World
 addComponents w comps = addEntities w $ map componentToNewEntity comps
@@ -107,70 +112,73 @@ addComponent :: World -> Component -> World
 addComponent w comp = addComponents w [comp]
 
 loadScene :: World -> Scene -> World
-loadScene w scene = 
-  let newW = w
-        { worldPlayer = (worldPlayer w) { playerPosition = zeroVector, playerEntityId = scenePlayerEntity scene }
-        , worldActiveCamera = sceneMainCameraEntity scene
-        , worldEntityComponents = Map.empty }
-  in (scenePostLoading scene) (addEntities newW (sceneEntities scene)) scene
+loadScene w scene =
+  let newW =
+        w
+          { worldPlayer = (worldPlayer w) {playerPosition = zeroVector, playerEntityId = scenePlayerEntity scene},
+            worldActiveCamera = sceneMainCameraEntity scene,
+            worldEntityComponents = Map.empty
+          }
+   in (scenePostLoading scene) (addEntities newW (sceneEntities scene)) scene
 
 sceneBasedOn :: Scene -> (Scene -> [EntityData]) -> (World -> Scene -> World) -> Scene
 sceneBasedOn scene entities postLoading =
-  scene { sceneEntities = (sceneEntities scene) ++ (entities scene), scenePostLoading = \w s -> postLoading ((scenePostLoading scene) w s) s }
+  scene {sceneEntities = (sceneEntities scene) ++ (entities scene), scenePostLoading = \w s -> postLoading ((scenePostLoading scene) w s) s}
 
-initWorld
-  :: Player
-  -> [EntityData]
-  -> Entity
-  -> (Int, Int)
-  -> IORef Int
-  -> IORef Double
-  -> IORef RenderFPS
-  -> World
-initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderFpsRef = addEntities
+initWorld ::
+  Player ->
+  [EntityData] ->
+  Entity ->
+  (Int, Int) ->
+  IORef Int ->
+  IORef Double ->
+  IORef RenderFPS ->
   World
-    { worldPlayer = player
-    , worldEntityComponents = Map.empty
-    , worldScore = 0
-    , worldInputState = InputState [] [] [] (0, 0)
-    , worldActiveCamera = cameraEntity
-    , timePassed = 0
-    , worldEntityCounter = 0
-    , screenResolution = resolution
-    , worldPerformanceStats = PerformanceStats
-      { tpsFrames   = 0
-      , tpsLastTime = 0
-      , tpsDisplay  = 0
-      , fpsStats    = renderFpsRef
-      , componentUpdateCalls = 0
-      , updateStats = emptyUpdatePerformanceStats
+initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderFpsRef =
+  addEntities
+    World
+      { worldPlayer = player,
+        worldEntityComponents = Map.empty,
+        worldScore = 0,
+        worldInputState = InputState [] [] [] (0, 0),
+        worldActiveCamera = cameraEntity,
+        timePassed = 0,
+        worldEntityCounter = 0,
+        screenResolution = resolution,
+        worldPerformanceStats =
+          PerformanceStats
+            { tpsFrames = 0,
+              tpsLastTime = 0,
+              tpsDisplay = 0,
+              fpsStats = renderFpsRef,
+              componentUpdateCalls = 0,
+              updateStats = emptyUpdatePerformanceStats
+            },
+        lockFpsRef = lockFpsRef,
+        lockFpsRef2 = lockFpsRef2,
+        worldDebugSettings = DebugSettings False False False False,
+        worldSpritePool = emptySpritePool,
+        gameMode = MainMenu,
+        menuSelection = 0,
+        worldCurrentActivity = Nothing,
+        worldVideoSettings = emptyVideoSettings,
+        worldNotConfirmedVideoSettings = emptyVideoSettings,
+        worldUiSelections = Map.empty,
+        worldExitReason = NoWorldExit,
+        worldActiveContacts = Map.empty
       }
-    , lockFpsRef = lockFpsRef
-    , lockFpsRef2 = lockFpsRef2
-    , worldDebugSettings = DebugSettings False False False False
-    , worldSpritePool = emptySpritePool
-    , gameMode = MainMenu
-    , menuSelection = 0
-    , worldCurrentActivity = Nothing
-    , worldVideoSettings = emptyVideoSettings
-    , worldNotConfirmedVideoSettings = emptyVideoSettings
-    , worldUiSelections = Map.empty
-    , worldExitReason = NoWorldExit
-    , worldActiveContacts = Map.empty
-    }
-  entities
+    entities
 
-initWorldWithComponents
-  :: Player
-  -> [Component]
-  -> Entity
-  -> (Int, Int)
-  -> IORef Int
-  -> IORef Double
-  -> IORef RenderFPS
-  -> World
+initWorldWithComponents ::
+  Player ->
+  [Component] ->
+  Entity ->
+  (Int, Int) ->
+  IORef Int ->
+  IORef Double ->
+  IORef RenderFPS ->
+  World
 initWorldWithComponents player components = initWorld player (map componentToNewEntity components)
 
 getSprite :: World -> String -> Maybe Picture
 getSprite w spriteName = Map.lookup spriteName $ sprites $ worldSpritePool w
-
