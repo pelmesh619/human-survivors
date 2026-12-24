@@ -19,11 +19,15 @@ handleWorldEvent (CustomAction func) world = return $ func world
 handleWorldEvent (CustomActionIO func) world = func world
 handleWorldEvent (DestroyEntity entity) world = return $ removeEntity world entity
 handleWorldEvent (PlayerHit _) world =
-  return $ world
-    { worldScore = worldScore world + 1
-    , worldPlayer = (worldPlayer world)
-        { playerPosition = Vector2 0 (-150) }
-    }
+  return $
+    ( changeComponentDataByEntity
+        world
+        (playerEntityId $ worldPlayer world)
+        HealthData
+        (\(HealthData current total) -> HealthData (current - 1) total)
+    )
+      { worldScore = worldScore world + 1
+      }
 handleWorldEvent EmptyEvent world = return $ world
 
 findTransformByEntity :: World -> Entity -> Maybe Component
