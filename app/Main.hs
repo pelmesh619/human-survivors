@@ -673,6 +673,4 @@ runGame world = do
   case worldExitReason newWorld of
     ExitGame -> return $ newWorld {worldExitReason = NoWorldExit}
     RestartWindow -> runGame $ newWorld {worldExitReason = NoWorldExit}
-    NoWorldExit -> do
-      putStrLn "Invalid option"
-      return $ newWorld {worldExitReason = NoWorldExit}
+    NoWorldExit -> return $ newWorld {worldExitReason = NoWorldExit}
