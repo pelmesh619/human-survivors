@@ -16,6 +16,7 @@ import Input
 import Player
 import Render
 import Scenes.LevelFirstScene
+import ScriptHelpers
 import SpritePool
 import Types
 import UI.Menu
@@ -25,7 +26,6 @@ import VectorMath
 import Weapons.AutoPistol
 import Weapons.Pistol
 import World
-import ScriptHelpers
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -169,7 +169,8 @@ startNewGame world =
             worldScore = 0,
             worldInputState = InputState [] [] [] (0, 0),
             gameMode = Playing,
-            menuSelection = 0
+            menuSelection = 0,
+            worldActiveContacts = Map.empty
           }
       healedWorld =
         changeComponentDataByEntity
@@ -212,9 +213,9 @@ upgradeBloodExplosion world =
             if name == "Blood Explosion"
               then
                 let (remaining, duration) = cooldownScriptDataExtractor scriptVars
-                in component
-                  { componentData = sd { scriptVariables = cooldownScriptDataConstructor remaining (max 1 (duration - 1)) }
-                  }
+                 in component
+                      { componentData = sd {scriptVariables = cooldownScriptDataConstructor remaining (max 1 (duration - 1))}
+                      }
               else component
           _ -> component
 
