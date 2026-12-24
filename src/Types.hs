@@ -90,6 +90,13 @@ instance Data ComponentScript where
   toConstr _ = componentScriptConstr
   dataTypeOf _ = componentScriptDataType
 
+data ComponentScriptDataType
+  = ComponentScriptDataInt Int
+  | ComponentScriptDataString String
+  | ComponentScriptDataFloat Float
+  | ComponentScriptDataDouble Double
+  deriving (Eq, Show, Data, Typeable)
+
 data ColliderInfo
   = CircleCollider
       { circleColliderRadius :: Float,
@@ -135,7 +142,7 @@ data ComponentData
   | AIData AIBehavior Float
   | LifetimeData Float
   | CollisionStateData Bool
-  | ScriptData {scriptAdditionalData :: ComponentData, scriptComponentScript :: ComponentScript}
+  | ScriptData {scriptDataName :: String, scriptVariables :: Map String ComponentScriptDataType, scriptComponentScript :: ComponentScript}
   | NoData
   deriving (Eq, Show, Data, Typeable)
 

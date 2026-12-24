@@ -25,6 +25,7 @@ import VectorMath
 import Weapons.AutoPistol
 import Weapons.Pistol
 import World
+import ScriptHelpers
 
 resolution :: (Int, Int)
 resolution = (1280, 720)
@@ -181,9 +182,9 @@ startNewGame world =
       resetAbility =
         changeComponentByEntity resetWeapon (playerEntityId $ worldPlayer resetWeapon) ScriptData $ \component ->
           case componentData component of
-            ScriptData _ script ->
+            ScriptData "" _ script ->
               component
-                { componentData = ScriptData (CooldownData 5 0) script
+                { componentData = ScriptData "" (cooldownScriptDataConstructor 0 5) script
                 }
             _ -> component
       spawnAtIndex currentWorld index =
@@ -207,11 +208,14 @@ upgradeBloodExplosion world =
   let owner = playerEntityId $ worldPlayer world
    in changeComponentByEntity world owner ScriptData $ \component ->
         case componentData component of
-          ScriptData (CooldownData duration remaining) script ->
-            component
-              { componentData =
-                  ScriptData (CooldownData (max 1 (duration - 1)) remaining) script
-              }
+          sd@(ScriptData name scriptVars script) ->
+            if name == "Blood Explosion"
+              then
+                let (remaining, duration) = cooldownScriptDataExtractor scriptVars
+                in component
+                  { componentData = sd { scriptVariables = cooldownScriptDataConstructor remaining (max 1 (duration - 1)) }
+                  }
+              else component
           _ -> component
 
 activateMenuAction :: MenuAction -> World -> IO World
@@ -527,7 +531,7 @@ oldUpdateWorld dt w = do
     isManaged Component {componentData = LifetimeData _} = True
     isManaged Component {componentData = ColliderData _ _} = True
     isManaged Component {componentData = AIData _ _} = True
-    isManaged Component {componentData = ScriptData _ _} = True
+    isManaged Component {componentData = ScriptData _ _ _} = True
     isManaged _ = False
     isDestroyEntity (DestroyEntity _) = True
     isDestroyEntity _ = False
@@ -554,7 +558,7 @@ updateScripts dt w = do
     update entityData [] worldEventsAcc = (entityData, worldEventsAcc)
     update entityData (comp : comps) worldEventsAcc =
       case componentData comp of
-        ScriptData _ (ComponentScript func) ->
+        ScriptData _ _ (ComponentScript func) ->
           let (newEntityData, worldEvents) = func dt comp entityData w
            in update newEntityData comps (worldEventsAcc ++ worldEvents)
         _ -> update entityData comps worldEventsAcc

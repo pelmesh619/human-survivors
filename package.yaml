@@ -67,6 +67,7 @@ library:
     - Weapons.AutoPistol
     - Scenes.EmptyScene
     - Scenes.LevelFirstScene
+    - ScriptHelpers
 
 executables:
   human-survivors-exe:

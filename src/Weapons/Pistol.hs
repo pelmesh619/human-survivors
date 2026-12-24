@@ -14,22 +14,25 @@ import Update
 import Transform
 import ComponentUtils
 import CircleCollider
+import ScriptHelpers (cooldownScriptDataConstructor, cooldownScriptDataExtractor)
 
 pistolComponent :: Entity -> Float -> Component
 pistolComponent entity timer = Component
   { componentEntity = entity
-  , componentData = ScriptData (CooldownData timer 0) (ComponentScript updatePistolTimeComponent)
+  , componentData = ScriptData "Pistol Script" (cooldownScriptDataConstructor 0 timer) (ComponentScript updatePistolTimeComponent)
   , componentPicture = NoPicture
   , componentUpdate = componentNothingUpdate
   }
 
+updatePistolTimeComponent :: Float -> Component -> EntityData -> World -> (EntityData, [WorldEvent])
 updatePistolTimeComponent dt comp ed w =
-  let sd@(ScriptData (CooldownData duration cooldown) f) = componentData comp
+  let sd@(ScriptData _ scriptVars _) = componentData comp
+      (cooldown, duration) = cooldownScriptDataExtractor scriptVars
       isShot = inputActionShoot $ processInputState $ worldInputState w
-      newCooldown = CooldownData duration (if cooldown > 0 then cooldown - dt else if isShot then duration else 0)
+      newCooldown = cooldownScriptDataConstructor (if cooldown > 0 then cooldown - dt else if isShot then duration else 0) duration
       newEd = ed
         { entityComponents =
-            replaceComponent comp (comp { componentData = sd { scriptAdditionalData = newCooldown } })
+            replaceComponent comp (comp { componentData = sd { scriptVariables = newCooldown } })
               (entityComponents ed)
         }
   in

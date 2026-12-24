@@ -13,6 +13,7 @@ import Input
 import VectorMath
 import Render
 import Transform
+import qualified Data.Map.Strict as Map
 
 followingCameraComponent :: Entity -> Entity -> Component
 followingCameraComponent camera toFollow = Component
@@ -55,7 +56,8 @@ cameraScrollScriptComponent cameraEntity =
   Component
   cameraEntity
   ( ScriptData
-    NoData
+    "Camera Scroll Script"
+    Map.empty
     (ComponentScript (\dt comp ed world ->
       let cameraComponent = find (hasComponentData CameraData) (entityComponents ed)
           processedInput = processInputState $ worldInputState world
