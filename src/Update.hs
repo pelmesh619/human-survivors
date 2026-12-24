@@ -3,7 +3,7 @@ module Update where
 import CircleCollider
 import ComponentUtils
 import Control.Monad (foldM)
-import Data.List (find, tails)
+import Data.List (find, foldl', tails)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (mapMaybe)
@@ -93,31 +93,182 @@ updateCollisionSystem _ world = do
             let (entityB, positionB, colliderB, triggerB) = colliderB',
             checkCollision colliderA positionA colliderB positionB
           ]
+      resolvedWorld =
+        foldl'
+          resolveSolidContact
+          world
+          [ (pair, isTrigger)
+          | (pair, isTrigger) <- Map.toList currentContacts
+          ]
       events = contactTransitions (worldActiveContacts world) currentContacts
-      world' = world {worldActiveContacts = currentContacts}
+      world' = resolvedWorld {worldActiveContacts = currentContacts}
   foldM handleContactEvent world' events
   where
     getCollider entityData = do
-      colliderComponent <- find isCollider (entityComponents entityData)
-      transformComponent <- find isTransform (entityComponents entityData)
+      colliderComponent <- find hasColliderData (entityComponents entityData)
+      transformComponent <- find hasTransformData (entityComponents entityData)
       case (componentData colliderComponent, componentData transformComponent) of
         (ColliderData collider trigger, TransformData position _) ->
           Just
             ( entityEntity entityData,
-              position,
+              entityPosition world (entityEntity entityData) position,
               collider,
               trigger
             )
         _ -> Nothing
 
+resolveSolidContact :: World -> (ContactPair, Bool) -> World
+resolveSolidContact world (_, True) = world
+resolveSolidContact world (ContactPair entityA entityB, False) =
+  case (getCollisionBody world entityA, getCollisionBody world entityB) of
+    (Just (positionA, colliderA, unstoppableA), Just (positionB, colliderB, unstoppableB))
+      | Just (normal, penetration) <- collisionSeparation colliderA positionA colliderB positionB,
+        penetration > 0 ->
+          let (shareA, shareB) =
+                if unstoppableA && unstoppableB
+                  then (0, 0)
+                  else
+                    if unstoppableA
+                      then (0, 1)
+                      else
+                        if unstoppableB
+                          then (1, 0)
+                          else (0.5, 0.5)
+              positionA' = positionA `subVec` (normal `mulVec` (penetration * shareA))
+              positionB' = positionB `addVec` (normal `mulVec` (penetration * shareB))
+              movedA = setEntityPosition world entityA positionA'
+           in setEntityPosition movedA entityB positionB'
+    _ -> world
+
+getCollisionBody :: World -> Entity -> Maybe (Position, ColliderInfo, Bool)
+getCollisionBody world entity = do
+  entityData <- findEntityDataByEntity world entity
+  colliderComponent <- find isCollider (entityComponents entityData)
+  transformComponent <- find isTransform (entityComponents entityData)
+  case (componentData colliderComponent, componentData transformComponent) of
+    (ColliderData collider _, TransformData position _) ->
+      Just
+        ( entityPosition world entity position,
+          collider,
+          any isUnstoppable (entityComponents entityData)
+        )
+    _ -> Nothing
+  where
     isCollider Component {componentData = ColliderData _ _} = True
     isCollider _ = False
-
-    isTransform
-      Component
-        { componentData = TransformData _ _
-        } = True
+    isTransform Component {componentData = TransformData _ _} = True
     isTransform _ = False
+    isUnstoppable Component {componentData = UnstoppableData} = True
+    isUnstoppable _ = False
+
+hasColliderData :: Component -> Bool
+hasColliderData Component {componentData = ColliderData _ _} = True
+hasColliderData _ = False
+
+hasTransformData :: Component -> Bool
+hasTransformData Component {componentData = TransformData _ _} = True
+hasTransformData _ = False
+
+entityPosition :: World -> Entity -> Position -> Position
+entityPosition world entity fallback
+  | entity == playerEntityId (worldPlayer world) = playerPosition (worldPlayer world)
+  | otherwise = fallback
+
+setEntityPosition :: World -> Entity -> Position -> World
+setEntityPosition world entity position =
+  let updatedWorld =
+        changeComponentDataByEntity world entity TransformData $ \componentData' ->
+          case componentData' of
+            TransformData _ velocity -> TransformData position velocity
+            other -> other
+   in if entity == playerEntityId (worldPlayer world)
+        then
+          updatedWorld
+            { worldPlayer = (worldPlayer updatedWorld) {playerPosition = position}
+            }
+        else updatedWorld
+
+collisionSeparation ::
+  ColliderInfo ->
+  Position ->
+  ColliderInfo ->
+  Position ->
+  Maybe (Vector2 Float, Float)
+collisionSeparation colliderA positionA colliderB positionB =
+  case (colliderA, colliderB) of
+    (CircleCollider radiusA offsetA, CircleCollider radiusB offsetB) ->
+      let centerA = positionA `addVec` offsetA
+          centerB = positionB `addVec` offsetB
+          delta = centerB `subVec` centerA
+          distanceBetween = lenVec delta
+          penetration = radiusA + radiusB - distanceBetween
+          normal = if distanceBetween < 0.0001 then Vector2 1 0 else delta `divVec` distanceBetween
+       in if penetration > 0 then Just (normal, penetration) else Nothing
+    (CircleCollider radius offset, RectangleCollider width height rectOffset) ->
+      circleRectangleSeparation
+        (positionA `addVec` offset)
+        radius
+        (positionB `addVec` rectOffset)
+        width
+        height
+    (RectangleCollider width height rectOffset, CircleCollider radius offset) -> do
+      (normal, penetration) <-
+        circleRectangleSeparation
+          (positionB `addVec` offset)
+          radius
+          (positionA `addVec` rectOffset)
+          width
+          height
+      return (negVec normal, penetration)
+    (RectangleCollider widthA heightA offsetA, RectangleCollider widthB heightB offsetB) ->
+      let Vector2 ax ay = positionA `addVec` offsetA
+          Vector2 bx by = positionB `addVec` offsetB
+          dx = bx - ax
+          dy = by - ay
+          overlapX = (widthA + widthB) / 2 - abs dx
+          overlapY = (heightA + heightB) / 2 - abs dy
+       in if overlapX <= 0 || overlapY <= 0
+            then Nothing
+            else
+              if overlapX < overlapY
+                then Just (Vector2 (if dx < 0 then -1 else 1) 0, overlapX)
+                else Just (Vector2 0 (if dy < 0 then -1 else 1), overlapY)
+
+circleRectangleSeparation ::
+  Position ->
+  Float ->
+  Position ->
+  Float ->
+  Float ->
+  Maybe (Vector2 Float, Float)
+circleRectangleSeparation (Vector2 cx cy) radius (Vector2 rx ry) width height =
+  let halfWidth = width / 2
+      halfHeight = height / 2
+      closestX = max (rx - halfWidth) (min cx (rx + halfWidth))
+      closestY = max (ry - halfHeight) (min cy (ry + halfHeight))
+      delta = Vector2 (closestX - cx) (closestY - cy)
+      distanceBetween = lenVec delta
+   in if distanceBetween > 0.0001
+        then
+          let penetration = radius - distanceBetween
+           in if penetration > 0
+                then Just (delta `divVec` distanceBetween, penetration)
+                else Nothing
+        else
+          let distances =
+                [ (cx - (rx - halfWidth), Vector2 (-1) 0),
+                  ((rx + halfWidth) - cx, Vector2 1 0),
+                  (cy - (ry - halfHeight), Vector2 0 (-1)),
+                  ((ry + halfHeight) - cy, Vector2 0 1)
+                ]
+              (edgeDistance, outward) = minimumByDistance distances
+           in Just (negVec outward, radius + edgeDistance)
+  where
+    minimumByDistance (first : rest) = foldl' choose first rest
+    minimumByDistance [] = (0, Vector2 1 0)
+    choose a@(distanceA, _) b@(distanceB, _)
+      | distanceB < distanceA = b
+      | otherwise = a
 
 contactTransitions ::
   Map ContactPair Bool ->

@@ -156,6 +156,7 @@ data ComponentData
       { colliderInfo :: ColliderInfo,
         colliderIsTrigger :: Bool
       }
+  | UnstoppableData
   | AIData AIBehavior Float
   | LifetimeData Float
   | ScriptData {scriptDataName :: String, scriptVariables :: Map String ComponentScriptDataType, scriptComponentScript :: ComponentScript}
