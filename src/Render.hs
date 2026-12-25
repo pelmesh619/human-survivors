@@ -74,18 +74,23 @@ circleRenderComponent entity colorFunc radius = Component
   }
 
 spriteRenderComponent :: Entity -> String -> Component
-spriteRenderComponent entity spriteName = Component
-  { componentEntity = entity
-  , componentData = RenderData "Object" 0 False
-  , componentPicture = DynamicPicture (
-    \w _ ->
-      let Just (TransformData pos _) = findTransformDataByEntity w entity
-      in case getSprite w spriteName of
-          Just pic -> translateByVector pos $ pic
-          Nothing  -> mempty
-    )
-  , componentUpdate = componentNothingUpdate
-  }
+spriteRenderComponent entity spriteName = spriteRenderComponentWithPost entity spriteName id
+
+spriteRenderComponentWithPost :: Entity -> String -> (Picture -> Picture) -> Component
+spriteRenderComponentWithPost entity spriteName postProcessing =
+  Component
+    { componentEntity = entity,
+      componentData = RenderData "Object" 0 False,
+      componentPicture =
+        DynamicPicture
+          ( \w _ ->
+              let Just (TransformData pos _) = findTransformDataByEntity w entity
+               in case getSprite w spriteName of
+                    Just pic -> translateByVector pos $ postProcessing pic
+                    Nothing -> mempty
+          ),
+      componentUpdate = componentNothingUpdate
+    }
 
 gridRenderComponent :: Entity -> Component
 gridRenderComponent entity = Component
