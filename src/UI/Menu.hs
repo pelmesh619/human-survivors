@@ -1,22 +1,19 @@
 module UI.Menu where
 
-import Data.List (findIndex, foldl', elemIndex)
-import Data.Maybe (fromMaybe)
-import Data.Containers.ListUtils (nubOrd)
+import Camera
 import Control.Monad
-
+import Data.Containers.ListUtils (nubOrd)
+import Data.List (elemIndex, findIndex, foldl')
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
-
+import Data.Maybe (fromMaybe)
 import Graphics.Gloss
-import Graphics.Gloss.Interface.IO.Game
 import Graphics.Gloss.Interface.IO.Display
-
+import Graphics.Gloss.Interface.IO.Game
+import Scenes.LevelFirstScene
+import StringUtils
 import Types
 import World
-import Camera
-import StringUtils
-import Scenes.LevelFirstScene
 
 data MenuAction
   = StartNewGame
@@ -35,142 +32,151 @@ checkActivitySelections :: World -> IO World
 checkActivitySelections world = do
   case worldCurrentActivity world of
     Nothing -> return world
-    Just activity -> helper world (activityMenuElements activity) 
-  
+    Just activity -> helper world (activityMenuElements activity)
   where
-    helper world (acl@ActivityChoiceList { activityChoices = choices
-            , activityChoiceId = choiceId
-            , activityElementIsEnable = isEnable } : elems) = do
-      choices' <- choices world
-      let currentChoice = Map.findWithDefault 0 choiceId (worldUiSelections world)
-          itemCount = length choices'
-          next = if itemCount == 0
-            then 0 
-            else (currentChoice + itemCount) `mod` itemCount
-      let action = snd $ choices' !! next
-      helper (action $ world { worldUiSelections = Map.insert choiceId next (worldUiSelections world) }) elems
-
-    helper world (_:elems) = helper world elems
+    helper
+      world
+      ( acl@ActivityChoiceList
+          { activityChoices = choices,
+            activityChoiceId = choiceId,
+            activityElementIsEnable = isEnable
+          }
+          : elems
+        ) = do
+        choices' <- choices world
+        let currentChoice = Map.findWithDefault 0 choiceId (worldUiSelections world)
+            itemCount = length choices'
+            next =
+              if itemCount == 0
+                then 0
+                else (currentChoice + itemCount) `mod` itemCount
+        let action = snd $ choices' !! next
+        helper (action $ world {worldUiSelections = Map.insert choiceId next (worldUiSelections world)}) elems
+    helper world (_ : elems) = helper world elems
     helper world [] = return world
-      
-
 
 mainMenuActivity :: ActivityMenu
-mainMenuActivity = ActivityMenu
-  { activityMenuTitle = "HUMAN SURVIVORS"
-  , activityMenuId = "mainMenu"
-  , activityMenuElements =
-    [ ActivityButton
-      { activityElementName = \_ -> return "Start new game"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return (loadScene w levelFirstScene) { worldCurrentActivity = Nothing, gameMode = Playing } -- TODO make is new game
-      }
-    , ActivityButton
-      { activityElementName = \_ -> return "Settings"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Just settingsActivity }
-      }
-    , ActivityButton
-      { activityElementName = \_ -> return "Quit game"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldExitReason = ExitGame }
-      }
-    ]
-  }
+mainMenuActivity =
+  ActivityMenu
+    { activityMenuTitle = "HUMAN SURVIVORS",
+      activityMenuId = "mainMenu",
+      activityMenuElements =
+        [ ActivityButton
+            { activityElementName = \_ -> return "Start new game",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return (loadScene w levelFirstScene) {worldCurrentActivity = Nothing, gameMode = Playing} -- TODO make is new game
+            },
+          ActivityButton
+            { activityElementName = \_ -> return "Settings",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return w {worldCurrentActivity = Just settingsActivity}
+            },
+          ActivityButton
+            { activityElementName = \_ -> return "Quit game",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return w {worldExitReason = ExitGame}
+            }
+        ]
+    }
 
 pauseMenuActivity :: ActivityMenu
-pauseMenuActivity = ActivityMenu
-  { activityMenuTitle = "Pause"
-  , activityMenuId = "pauseMenu"
-  , activityMenuElements =
-    [ ActivityButton
-      { activityElementName = \_ -> return "Resume"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Nothing, gameMode = Playing }
-      }
-    , ActivityButton
-      { activityElementName = \_ -> return "Settings"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Just settingsActivity }
-      }
-    , ActivityButton
-      { activityElementName = \_ -> return "To main menu"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Just mainMenuActivity }
-      }
-    ]
-  }
+pauseMenuActivity =
+  ActivityMenu
+    { activityMenuTitle = "Pause",
+      activityMenuId = "pauseMenu",
+      activityMenuElements =
+        [ ActivityButton
+            { activityElementName = \_ -> return "Resume",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return w {worldCurrentActivity = Nothing, gameMode = Playing}
+            },
+          ActivityButton
+            { activityElementName = \_ -> return "Settings",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return w {worldCurrentActivity = Just settingsActivity}
+            },
+          ActivityButton
+            { activityElementName = \_ -> return "To main menu",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return w {worldCurrentActivity = Just mainMenuActivity}
+            }
+        ]
+    }
 
 settingsActivity :: ActivityMenu
-settingsActivity = ActivityMenu
-  { activityMenuTitle = "Settings"
-  , activityMenuId = "settings"
-  , activityMenuElements =
-    [ ActivityChoiceList
-      { activityElementName = \_ -> return "Screen Mode"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityChoiceId = "monitorScreenMode"
-      , activityChoices = \w -> return
-        [ ("Window", \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoScreenMode = WindowedMode } } )
-        , ("FullScreen", \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoScreenMode = FullScreenMode } } )
-        , ("BorderlessWindow", \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoScreenMode = BorderlessWindowMode } } )
+settingsActivity =
+  ActivityMenu
+    { activityMenuTitle = "Settings",
+      activityMenuId = "settings",
+      activityMenuElements =
+        [ ActivityChoiceList
+            { activityElementName = \_ -> return "Screen Mode",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityChoiceId = "monitorScreenMode",
+              activityChoices = \w ->
+                return
+                  [ ("Window", \w -> w {worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) {videoScreenMode = WindowedMode}}),
+                    ("FullScreen", \w -> w {worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) {videoScreenMode = FullScreenMode}}),
+                    ("BorderlessWindow", \w -> w {worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) {videoScreenMode = BorderlessWindowMode}})
+                  ]
+            },
+          ActivityChoiceList
+            { activityElementName = \_ -> return "Active Monitor",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \w -> return $ (videoScreenMode $ worldNotConfirmedVideoSettings w) /= WindowedMode,
+              activityChoiceId = "monitorNumber",
+              activityChoices = \w -> do
+                monitors <- getMonitors
+                return $ map (\i -> (show i, \w -> w {worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) {videoSelectedMonitor = i}})) ([0 .. (length monitors - 1)])
+            },
+          ActivityChoiceList
+            { activityElementName = \_ -> return "Resolution",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \w -> return True,
+              activityChoiceId = "monitorResolution",
+              activityChoices = \w -> do
+                monitorModes <- getDisplayModes $ videoSelectedMonitor $ worldNotConfirmedVideoSettings w
+                let resolutions = nubOrd $ map (\m -> (modeWidth m, modeHeight m)) monitorModes
+                return $
+                  map
+                    (\r@(w, h) -> (show w ++ "x" ++ show h, \w -> w {worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) {videoResolution = r}}))
+                    (resolutions)
+            },
+          ActivityChoiceList
+            { activityElementName = \_ -> return "Monitor Refresh Rate",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \w -> return $ (videoScreenMode $ worldNotConfirmedVideoSettings w) == FullScreenMode,
+              activityChoiceId = "monitorRefreshRate",
+              activityChoices = \w -> do
+                monitorModes <- getDisplayModes $ videoSelectedMonitor $ worldNotConfirmedVideoSettings w
+                let resolution = videoResolution $ worldNotConfirmedVideoSettings w
+                let refreshRates = nubOrd $ map (\m -> (modeRefreshRate m)) $ filter (\m -> (modeWidth m, modeHeight m) == resolution) monitorModes
+                return $
+                  map
+                    (\r -> (show r ++ " FPS", \w -> w {worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) {videoRefreshRate = r}}))
+                    (refreshRates)
+            },
+          ActivityButton
+            { activityElementName = \_ -> return "Confirm",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return w {worldExitReason = RestartWindow, worldVideoSettings = worldNotConfirmedVideoSettings w, worldCurrentActivity = Just mainMenuActivity}
+            },
+          ActivityButton
+            { activityElementName = \_ -> return "Back",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return w {worldCurrentActivity = Just mainMenuActivity, worldNotConfirmedVideoSettings = worldVideoSettings w}
+            }
         ]
-      }
-    , ActivityChoiceList
-      { activityElementName = \_ -> return "Active Monitor"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \w -> return $ (videoScreenMode $ worldNotConfirmedVideoSettings w) /= WindowedMode
-      , activityChoiceId = "monitorNumber"
-      , activityChoices = \w -> do
-        monitors <- getMonitors
-        return $ map (\i -> (show i, \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoSelectedMonitor = i } } )) ([0..(length monitors - 1)])
-      }
-    , ActivityChoiceList
-      { activityElementName = \_ -> return "Resolution"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \w -> return True
-      , activityChoiceId = "monitorResolution"
-      , activityChoices = \w -> do
-        monitorModes <- getDisplayModes $ videoSelectedMonitor $ worldNotConfirmedVideoSettings w
-        let resolutions = nubOrd $ map (\m -> (modeWidth m, modeHeight m)) monitorModes
-        return $ map
-          (\r@(w, h) -> (show w ++ "x" ++ show h, \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoResolution = r } } ))
-          (resolutions)
-      }
-    , ActivityChoiceList
-      { activityElementName = \_ -> return "Monitor Refresh Rate"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \w -> return $ (videoScreenMode $ worldNotConfirmedVideoSettings w) == FullScreenMode
-      , activityChoiceId = "monitorRefreshRate"
-      , activityChoices = \w -> do
-        monitorModes <- getDisplayModes $ videoSelectedMonitor $ worldNotConfirmedVideoSettings w
-        let resolution = videoResolution $ worldNotConfirmedVideoSettings w
-        let refreshRates = nubOrd $ map (\m -> (modeRefreshRate m)) $ filter (\m -> (modeWidth m, modeHeight m) == resolution) monitorModes
-        return $ map
-          (\r -> (show r ++ " FPS", \w -> w { worldNotConfirmedVideoSettings = (worldNotConfirmedVideoSettings w) { videoRefreshRate = r } } ))
-          (refreshRates)
-      }
-    , ActivityButton
-      { activityElementName = \_ -> return "Confirm"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldExitReason = RestartWindow, worldVideoSettings = worldNotConfirmedVideoSettings w, worldCurrentActivity = Just mainMenuActivity }
-      }
-    , ActivityButton
-      { activityElementName = \_ -> return "Back"
-      , activityElementIcon = \_ -> return mempty
-      , activityElementIsEnable = \_ -> return True
-      , activityButtonAction = \w -> return w { worldCurrentActivity = Just mainMenuActivity, worldNotConfirmedVideoSettings = worldVideoSettings w }
-      }
-    ]
-  }
+    }
 
 uiSelectionsFromVideoSettings :: VideoSettings -> IO (Map String Int)
 uiSelectionsFromVideoSettings vs = do
@@ -189,25 +195,25 @@ uiSelectionsFromVideoSettings vs = do
               screenMode = videoScreenMode vs
               resolutions = nubOrd $ map (\m -> (modeWidth m, modeHeight m)) displayModes
               refreshRates = nubOrd $ map (\m -> (modeRefreshRate m)) $ filter (\m -> (modeWidth m, modeHeight m) == resolution) displayModes
-        
-          let (DisplayMode w h r b) = last displayModes
-          return $ Map.fromList
-            [ ("monitorScreenMode", fromEnum $ videoScreenMode vs)
-            , ("monitorNumber", monitorNumber)
-            , ("monitorResolution", fromMaybe 0 $ elemIndex resolution resolutions)
-            , ("monitorRefreshRate", fromMaybe 0 $ elemIndex refreshRate refreshRates)
-            ]
 
+          let (DisplayMode w h r b) = last displayModes
+          return $
+            Map.fromList
+              [ ("monitorScreenMode", fromEnum $ videoScreenMode vs),
+                ("monitorNumber", monitorNumber),
+                ("monitorResolution", fromMaybe 0 $ elemIndex resolution resolutions),
+                ("monitorRefreshRate", fromMaybe 0 $ elemIndex refreshRate refreshRates)
+              ]
 
 menuItems :: World -> GameMode -> [ActivityElement]
 menuItems _ MainMenu =
-  [ ActivityText (\_ -> return "Start New Game") (\_ -> return mempty)
-  , ActivityText (\_ -> return "Settings") (\_ -> return mempty)
+  [ ActivityText (\_ -> return "Start New Game") (\_ -> return mempty),
+    ActivityText (\_ -> return "Settings") (\_ -> return mempty)
   ]
 menuItems _ Paused =
-  [ ActivityText (\_ -> return "Resume") (\_ -> return mempty)
-  , ActivityText (\_ -> return "Settings") (\_ -> return mempty)
-  , ActivityText (\_ -> return "Main Menu") (\_ -> return mempty)
+  [ ActivityText (\_ -> return "Resume") (\_ -> return mempty),
+    ActivityText (\_ -> return "Settings") (\_ -> return mempty),
+    ActivityText (\_ -> return "Main Menu") (\_ -> return mempty)
   ]
 menuItems _ MainMenuSettings = []
 menuItems _ PauseSettings = []
@@ -232,7 +238,7 @@ menuIndexAt world (mouseX, mouseY) =
       y = mouseY / uiScale
       inside index =
         abs x <= 180 && abs (y - menuItemY index) <= 25
-  in findIndex inside [0 .. length (menuItems world $ gameMode world) - 1]
+   in findIndex inside [0 .. length (menuItems world $ gameMode world) - 1]
 
 menuOverlay :: World -> IO Picture
 menuOverlay world
@@ -241,10 +247,11 @@ menuOverlay world
       let uiScale = getInterfaceScale world
           (width, height) = screenResolution world
           entries = menuItems world $ gameMode world
-          background = color (makeColor 0 0 0 0.62) $
-            rectangleSolid (fromIntegral width / uiScale) (fromIntegral height / uiScale)
+          background =
+            color (makeColor 0 0 0 0.62) $
+              rectangleSolid (fromIntegral width / uiScale) (fromIntegral height / uiScale)
           title = translate (-230) 170 $ scale 0.35 0.35 $ color white $ text (menuTitle world $ gameMode world)
-      pics <- sequence $ zipWith drawMenuItem [0..] entries
+      pics <- sequence $ zipWith drawMenuItem [0 ..] entries
       let buttons = pictures pics
           hint = translate (-300) (-245) $ scale 0.13 0.13 $ color white $ text (menuHint world $ gameMode world)
       return $ scale uiScale uiScale $ pictures [background, title, buttons, hint]
@@ -262,11 +269,13 @@ menuOverlay world
       isEnable' <- isEnable world
       let y = menuItemY index
           selected = index == menuSelection world && isEnable'
-          fill = if selected
-                  then makeColor 0.25 0.45 0.65 0.98
-                  else if isEnable'
-                    then makeColor 0.12 0.15 0.2 0.95
-                    else makeColor 0.1 0.1 0.1 0.98
+          fill =
+            if selected
+              then makeColor 0.25 0.45 0.65 0.98
+              else
+                if isEnable'
+                  then makeColor 0.12 0.15 0.2 0.95
+                  else makeColor 0.1 0.1 0.1 0.98
           button = translate 0 y $ color fill $ rectangleSolid 360 50
       textPicture <- centeredTextIO 0.18 label'
       let caption = translate 0 y $ color white $ textPicture
@@ -276,11 +285,13 @@ menuOverlay world
       isEnable' <- isEnable world
       let y = menuItemY index
           selected = index == menuSelection world && isEnable'
-          fill = if selected
-                  then makeColor 0.25 0.45 0.65 0.98
-                  else if isEnable'
-                    then makeColor 0.12 0.15 0.2 0.95
-                    else makeColor 0.1 0.1 0.1 0.98
+          fill =
+            if selected
+              then makeColor 0.25 0.45 0.65 0.98
+              else
+                if isEnable'
+                  then makeColor 0.12 0.15 0.2 0.95
+                  else makeColor 0.1 0.1 0.1 0.98
           button = translate 0 y $ color fill $ rectangleSolid 360 50
       actions' <- actions world
       when (length actions' == 0) $ putStrLn "Actions list is empty"
@@ -312,4 +323,3 @@ menuHint _ PauseSettings = "Select a frame-rate limit"
 menuHint _ LootboxMenu = "Choose one reward"
 menuHint _ Playing = ""
 menuHint _ CustomMenu = "custom menu"
-
