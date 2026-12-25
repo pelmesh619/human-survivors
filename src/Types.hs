@@ -132,11 +132,15 @@ data AIBehavior
   | StandStill
   deriving (Eq, Show, Data, Typeable)
 
+data HealthOnDeathAction = OnDeathDestroy | OnDeathNothing
+  deriving (Eq, Show, Data, Typeable)
+
 data ComponentData
   = TransformData Position Velocity
   | HealthData
       { currentHealth :: Float,
-        totalHealth :: Float
+        totalHealth :: Float,
+        healthOnDeathAction :: HealthOnDeathAction
       }
   | CooldownData
       { cooldownDuration :: Float,
@@ -253,6 +257,13 @@ data PerformanceStats = PerformanceStats
 data WorldExitReason = NoWorldExit | ExitGame | RestartWindow
   deriving (Eq, Show)
 
+data RunStats = RunStats
+  { runSurvivalSeconds :: Float,
+    runEnemiesKilled :: Int,
+    runDamageTaken :: Float
+  }
+  deriving (Eq, Show)
+
 data World = World
   { worldPlayer :: Player,
     worldEntityComponents :: Map Entity EntityData,
@@ -274,7 +285,8 @@ data World = World
     worldNotConfirmedVideoSettings :: VideoSettings,
     worldUiSelections :: Map String Int,
     worldExitReason :: WorldExitReason,
-    worldActiveContacts :: Map ContactPair Bool
+    worldActiveContacts :: Map ContactPair Bool,
+    worldRunStats :: RunStats
   }
 
 debugMenu :: World -> Bool
