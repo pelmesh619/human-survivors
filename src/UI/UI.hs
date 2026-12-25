@@ -19,7 +19,7 @@ uiEntityData entity playerEntity = EntityData
     [ cooldownUIComponent
       entity
       playerEntity
-      "BloodExplosion"
+      "Blood Explosion"
       "Q"
       (Vector2 (-100) (-280))
     , healthBarUIComponent entity playerEntity
