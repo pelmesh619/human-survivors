@@ -20,7 +20,9 @@ import ScriptHelpers
 import SpritePool
 import Types
 import UI.Menu
-import Update
+import Update.AI
+import Update.Collision
+import Update.Update
 import Utils.Utils
 import VectorMath
 import Weapons.AutoPistol

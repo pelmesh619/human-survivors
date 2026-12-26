@@ -9,7 +9,7 @@ import Render
 import ScriptHelpers (cooldownScriptDataConstructor, cooldownScriptDataExtractor)
 import Transform
 import Types
-import Update
+import Update.Update
 import VectorMath
 import World
 

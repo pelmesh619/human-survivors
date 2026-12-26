@@ -1,11 +1,16 @@
 module Enemies.Enemy where
 
-import Types
 import ComponentUtils
 import Constants
+import Types
+import World
 
 isEnemy :: EntityData -> Bool
 isEnemy ed = enemyTag `elem` entityTags ed
+
+isEnemyEntity :: World -> Entity -> Bool
+isEnemyEntity world entity =
+  maybe False isEnemy (findEntityDataByEntity world entity)
 
 villagerAI entity =
   Component
@@ -27,4 +32,3 @@ stupidAI entity =
     (AIData StandStill 150)
     NoPicture
     componentNothingUpdate
-

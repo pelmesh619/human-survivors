@@ -197,3 +197,28 @@ initWorldWithComponents player components = initWorld player (map componentToNew
 
 getSprite :: World -> String -> Maybe Picture
 getSprite w spriteName = Map.lookup spriteName $ sprites $ worldSpritePool w
+
+entityPosition :: World -> Entity -> Position -> Position
+entityPosition world entity fallback
+  | entity == playerEntityId (worldPlayer world) = playerPosition (worldPlayer world)
+  | otherwise = fallback
+
+setEntityPosition :: World -> Entity -> Position -> World
+setEntityPosition world entity position =
+  let updatedWorld =
+        changeComponentDataByEntity world entity TransformData $ \componentData' ->
+          case componentData' of
+            TransformData _ velocity -> TransformData position velocity
+            other -> other
+   in if entity == playerEntityId (worldPlayer world)
+        then
+          updatedWorld
+            { worldPlayer = (worldPlayer updatedWorld) {playerPosition = position}
+            }
+        else updatedWorld
+
+isProjectile :: World -> Entity -> Bool
+isProjectile world entity =
+  case findComponentDataByEntity world entity (ProjectileData 0) of
+    Just (ProjectileData _) -> True
+    _ -> False
