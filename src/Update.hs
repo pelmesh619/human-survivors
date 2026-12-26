@@ -2,6 +2,7 @@ module Update where
 
 import CircleCollider
 import ComponentUtils
+import Constants
 import Control.Monad (foldM)
 import Data.List (find, foldl', tails)
 import Data.Map.Strict (Map)
@@ -291,9 +292,13 @@ handleContactEvent world event
       let ContactPair entityA entityB = contactPair event
        in case (isProjectile world entityA, isProjectile world entityB) of
             (True, _)
+              | hasWallTag (findEntityDataByEntity world entityB) ->
+                  return $ removeEntity world entityA
               | contactIsTrigger event && isEnemyEntity world entityB ->
                   damageEnemyWithProjectile world entityA entityB
             (_, True)
+              | hasWallTag (findEntityDataByEntity world entityA) ->
+                  return $ removeEntity world entityB
               | contactIsTrigger event && isEnemyEntity world entityA ->
                   damageEnemyWithProjectile world entityB entityA
             _
@@ -302,6 +307,10 @@ handleContactEvent world event
               | entityB == playerEntityId (worldPlayer world) && isEnemyEntity world entityA ->
                   handleWorldEvent (PlayerHit entityA) world
               | otherwise -> return world
+  where
+    hasWallTag :: Maybe EntityData -> Bool
+    hasWallTag (Just ed) = elem wallTag (entityTags ed)
+    hasWallTag Nothing = False
 
 isProjectile :: World -> Entity -> Bool
 isProjectile world entity =
