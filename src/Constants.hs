@@ -30,6 +30,12 @@ interfaceScaleBaseline = 1 / 720
 enemyTag :: String
 enemyTag = "Enemy"
 
+wallTag :: String
+wallTag = "Wall"
+
+isWallTag :: String -> Bool
+isWallTag = (==) wallTag
+
 spritesRoot :: String
 spritesRoot = "assets"
 

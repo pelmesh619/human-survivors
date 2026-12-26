@@ -4,6 +4,7 @@ import Abilities.BloodExplosion
 import Camera
 import CircleCollider
 import ComponentUtils
+import Constants
 import Enemies.Villager
 import Graphics.Gloss
 import Input
@@ -60,7 +61,7 @@ wallEntityData :: Entity -> (Float, Float) -> Position -> Velocity -> EntityData
 wallEntityData entity (width, height) position velocity =
   EntityData
     { entityEntity = entity,
-      entityTags = ["Wall"],
+      entityTags = [wallTag],
       entityComponents =
         [ targetMovementComponent entity position velocity,
           targetRenderComponent entity width height,
