@@ -33,9 +33,6 @@ enemyTag = "Enemy"
 wallTag :: String
 wallTag = "Wall"
 
-isWallTag :: String -> Bool
-isWallTag = (==) wallTag
-
 spritesRoot :: String
 spritesRoot = "assets"
 
