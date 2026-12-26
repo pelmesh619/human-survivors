@@ -106,10 +106,10 @@ bloodExplosion world = do
                                 map
                                   ( \c ->
                                       case componentData c of
-                                        HealthData hp totalHp ->
+                                        HealthData hp totalHp onDeathAction ->
                                           c
                                             { componentData =
-                                                HealthData (max 0 (hp - 30)) totalHp
+                                                HealthData (max 0 (hp - 30)) totalHp onDeathAction
                                             }
                                         _ -> c
                                   )
@@ -131,7 +131,7 @@ bloodExplosion world = do
           }
         (playerEntityId $ worldPlayer world)
         HealthData
-        (\(HealthData hp totalHp) -> HealthData (min (hp + 5) totalHp) totalHp)
+        (\(HealthData hp totalHp onDeathAction) -> HealthData (min (hp + 5) totalHp) totalHp onDeathAction)
 
 explosionRenderComponent ::
   Entity ->

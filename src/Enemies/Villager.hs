@@ -90,7 +90,7 @@ spawnVillager w pos =
           then guardAI entity
           else stupidAI entity
       , villagerRenderComponent entity
-      , Component entity (HealthData 25 25) NoPicture componentNothingUpdate
+      , Component entity (HealthData 25 25 OnDeathDestroy) NoPicture componentNothingUpdate
       , circleColliderComponent entity (CircleCollider 12 zeroVector)
       ]
     , entityTags = [enemyTag]

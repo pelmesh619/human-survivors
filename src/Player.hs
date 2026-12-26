@@ -8,6 +8,7 @@ import VectorMath
 import Render
 import ComponentUtils
 import CircleCollider
+import Types (HealthOnDeathAction(OnDeathNothing))
 
 playerTransformComponent :: Entity -> Position -> Velocity -> Component
 playerTransformComponent entity pos vel = Component
@@ -45,7 +46,7 @@ playerEntityData entity = EntityData
     [ playerTransformComponent entity (Vector2 0 0) (Vector2 0 0)
     , circleColliderComponent entity (CircleCollider 12 zeroVector)
     , playerRenderComponent entity "vampire"
-    , Component entity (HealthData 40 100) NoPicture componentNothingUpdate
+    , Component entity (HealthData 40 100 OnDeathNothing) NoPicture componentNothingUpdate
     ]
   }
 

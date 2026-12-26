@@ -22,7 +22,7 @@ healthBarUIComponent uiEntity owner =
     , componentData = RenderData "UI" 100 True
     , componentPicture = DynamicPictureIO $ \world _ ->
       case findComponentDataByEntity world owner HealthData of
-        Just (HealthData hp totalHp) -> drawHealthBar world hp totalHp
+        Just (HealthData hp totalHp _) -> drawHealthBar world hp totalHp
         _ -> drawHealthBar world 0 0
     , componentUpdate = componentNothingUpdate
     }

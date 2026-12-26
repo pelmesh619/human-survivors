@@ -10,6 +10,7 @@ import qualified Data.Map.Strict as Map
 import Data.Maybe (mapMaybe)
 import Enemies.Enemy (isEnemy)
 import Types
+import Types (HealthOnDeathAction (OnDeathDestroy))
 import VectorMath
 import World
 
@@ -327,17 +328,23 @@ damageEnemyWithProjectile world projectile enemy =
   case ( findComponentDataByEntity world projectile (ProjectileData 0),
          findComponentDataByEntity world enemy HealthData
        ) of
-    (Just (ProjectileData damage), Just (HealthData health totalHealth)) -> do
+    (Just (ProjectileData damage), Just (HealthData health totalHealth onDeathAction)) -> do
       let newHealth = max 0 (health - max 0 damage)
           damagedWorld =
             changeComponentDataByEntity
               world
               enemy
               HealthData
-              (const $ HealthData newHealth totalHealth)
+              (const $ HealthData newHealth totalHealth onDeathAction)
           scoredWorld =
             if health > 0 && newHealth <= 0
-              then damagedWorld {worldScore = worldScore damagedWorld + 1}
+              then
+                let stats = worldRunStats damagedWorld
+                 in damagedWorld
+                      { worldScore = worldScore damagedWorld + 1,
+                        worldRunStats =
+                          stats {runEnemiesKilled = runEnemiesKilled stats + 1}
+                      }
               else damagedWorld
       return $ removeEntity scoredWorld projectile
     _ -> return world
@@ -350,6 +357,7 @@ updateLifetimeSystem dt w = do
       expiredEntities =
         [ entity
         | (entity, entityData) <- Map.toList updatedComponents,
+          entity /= playerEntityId (worldPlayer w),
           any isExpired $ entityComponents entityData
         ]
 
@@ -374,7 +382,7 @@ updateLifetimeSystem dt w = do
     isExpired comp =
       case componentData comp of
         LifetimeData remaining -> remaining <= 0
-        HealthData health _ -> health <= 0
+        HealthData health _ onDeathAction -> health <= 0 && onDeathAction == OnDeathDestroy
         _ -> False
 
 limitedTimeComponent :: Entity -> Float -> Component
