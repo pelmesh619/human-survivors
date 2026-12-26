@@ -5,7 +5,7 @@ module Main (main) where
 import Camera
 import Constants
 import Data.IORef (newIORef, readIORef, writeIORef)
-import Data.List (partition, sortOn)
+import Data.List (foldl', partition, sortOn)
 import qualified Data.Map.Strict as Map
 import Enemies.Villager
 import GHC.Clock (getMonotonicTime)
@@ -154,55 +154,6 @@ gameplayHint world
               scale 0.13 0.13 $
                 color white $
                   text "WASD move  |  P pause  |  Q ability  |  F lootbox"
-
-startNewGame :: World -> World
-startNewGame world =
-  let withoutEnemies =
-        foldr (\ed w -> removeEntity w $ entityEntity ed) world (findEntitiesByTag world enemyTag)
-      resetWorld =
-        withoutEnemies
-          { worldPlayer =
-              (worldPlayer withoutEnemies)
-                { playerPosition = zeroVector,
-                  score = 0
-                },
-            worldScore = 0,
-            worldInputState = InputState [] [] [] (0, 0),
-            gameMode = Playing,
-            menuSelection = 0,
-            worldActiveContacts = Map.empty
-          }
-      healedWorld =
-        changeComponentDataByEntity
-          resetWorld
-          (playerEntityId $ worldPlayer resetWorld)
-          HealthData
-          (\(HealthData _ total) -> HealthData total total)
-      resetWeapon =
-        setWeapon (autoPistolComponent playerWeaponEntity 0.5) healedWorld
-      resetAbility =
-        changeComponentByEntity resetWeapon (playerEntityId $ worldPlayer resetWeapon) ScriptData $ \component ->
-          case componentData component of
-            ScriptData "" _ script ->
-              component
-                { componentData = ScriptData "" (cooldownScriptDataConstructor 0 5) script
-                }
-            _ -> component
-      spawnAtIndex currentWorld index =
-        let angle = fromIntegral index * 2 * pi / 200
-            radius = 220
-         in spawnVillager
-              currentWorld
-              (Vector2 (radius * cos angle) (radius * sin angle))
-   in foldl' spawnAtIndex resetAbility [0 .. 199]
-
-setWeapon :: Component -> World -> World
-setWeapon weapon world =
-  let entity = playerWeaponEntity
-      entityData = EntityData entity [] [weapon]
-   in world
-        { worldEntityComponents = Map.insert entity entityData (worldEntityComponents world)
-        }
 
 upgradeBloodExplosion :: World -> World
 upgradeBloodExplosion world =
@@ -440,7 +391,9 @@ handleInput :: Float -> World -> World
 handleInput dt w =
   let newW = w {worldInputState = updateInputState $ worldInputState w}
       inputAction = processInputState (worldInputState newW)
-   in newW {worldPlayer = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (worldPlayer newW)}
+   in if gameMode newW == Playing
+        then newW {worldPlayer = movePlayer (inputActionMovement inputAction `mulVec` (playerSpeed * dt)) (worldPlayer newW)}
+        else newW
 
 updateWorld :: Float -> World -> IO World
 updateWorld dt w = do
@@ -486,11 +439,23 @@ oldUpdateWorld dt w = do
     if gameMode w3 == Playing
       then timeWorld "update collisions " $ updateCollisionSystem dt w3
       else return (w3, 0)
+  let w4' =
+        if gameMode w4 == Playing && playerIsDead w4
+          then
+            w4
+              { gameMode = CustomMenu,
+                worldCurrentActivity = Just gameOverActivity,
+                menuSelection = 3
+              }
+          else w4
   (w5, s5) <-
     if gameMode w4 == Playing
-      then timeWorld "update lifetime   " $ updateLifetimeSystem dt w4
-      else return (w4, 0)
-  (w', scriptEvents, s6) <- timeWorldWithSmth "update scripts    " $ updateScripts dt w5
+      then timeWorld "update lifetime   " $ updateLifetimeSystem dt w4'
+      else return (w4', 0)
+  (w', scriptEvents, s6) <-
+    if gameMode w5 == Playing
+      then timeWorldWithSmth "update scripts    " $ updateScripts dt w5
+      else return (w5, [], 0)
 
   (newW', events', s7) <- timeWorldWithSmth "rest update       " $ do
     let (newEntities, events) =
@@ -526,8 +491,22 @@ oldUpdateWorld dt w = do
 
   (newW'', s8) <- timeWorld "handle events     " $ handleWorldEvents (return newW') (filter (not . isDestroyEntity) events')
 
-  return (newW'', UpdatePerformanceStats s1 s2 s3 s4 s5 s6 s7 s8)
+  let finalWorld =
+        if gameMode w1 == Playing
+          then
+            let stats = worldRunStats newW''
+             in newW''
+                  { worldRunStats =
+                      stats {runSurvivalSeconds = runSurvivalSeconds stats + dt}
+                  }
+          else newW''
+  return (finalWorld, UpdatePerformanceStats s1 s2 s3 s4 s5 s6 s7 s8)
   where
+    playerIsDead world =
+      case findComponentDataByEntity world (playerEntityId $ worldPlayer world) HealthData of
+        Just (HealthData health _ _) -> health <= 0
+        _ -> False
+
     isManaged Component {componentData = TransformData _ _} = True
     isManaged Component {componentData = LifetimeData _} = True
     isManaged Component {componentData = ColliderData _ _} = True
@@ -596,12 +575,6 @@ main = do
               currentWorld
               (Vector2 (radius * cos angle) (radius * sin angle))
       initialWorld' = foldl' spawnAtIndex initialWorld [0 .. 199]
-
-  let initialWorld' =
-        foldr
-          (\_ w -> spawnVillager w (Vector2 0 0))
-          initialWorld
-          [1 .. 200]
 
   monitors <- getMonitors
 
