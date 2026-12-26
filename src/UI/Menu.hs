@@ -7,12 +7,15 @@ import Data.List (elemIndex, findIndex, foldl')
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
+import Enemies.Villager (spawnVillager)
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Display
 import Graphics.Gloss.Interface.IO.Game
 import Scenes.LevelFirstScene
 import StringUtils
 import Types
+import VectorMath (zeroVector)
+import Weapons.AutoPistol (autoPistolComponent)
 import World
 
 data MenuAction
@@ -65,7 +68,7 @@ mainMenuActivity =
             { activityElementName = \_ -> return "Start new game",
               activityElementIcon = \_ -> return mempty,
               activityElementIsEnable = \_ -> return True,
-              activityButtonAction = \w -> return (loadScene w levelFirstScene) {worldCurrentActivity = Nothing, gameMode = Playing} -- TODO make is new game
+              activityButtonAction = \w -> return $ startNewGame w
             },
           ActivityButton
             { activityElementName = \_ -> return "Settings",
@@ -81,6 +84,91 @@ mainMenuActivity =
             }
         ]
     }
+
+gameOverActivity :: ActivityMenu
+gameOverActivity =
+  ActivityMenu
+    { activityMenuTitle = "GAME OVER",
+      activityMenuId = "gameOver",
+      activityMenuElements =
+        [ ActivityText
+            (\w -> return $ "Score: " ++ show (worldScore w) ++ "  |  Enemies defeated: " ++ show (runEnemiesKilled $ worldRunStats w))
+            (\_ -> return mempty),
+          ActivityText
+            (\w -> return $ "Damage taken: " ++ show (round (runDamageTaken $ worldRunStats w) :: Int))
+            (\_ -> return mempty),
+          ActivityText
+            (\w -> return $ "Survived: " ++ show (round (runSurvivalSeconds $ worldRunStats w) :: Int) ++ " seconds")
+            (\_ -> return mempty),
+          ActivityButton
+            { activityElementName = \_ -> return "Retry",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return $ startNewGame w
+            },
+          ActivityButton
+            { activityElementName = \_ -> return "Main Menu",
+              activityElementIcon = \_ -> return mempty,
+              activityElementIsEnable = \_ -> return True,
+              activityButtonAction = \w -> return $ openMainMenu w
+            }
+        ]
+    }
+
+startNewGame :: World -> World
+startNewGame world =
+  let loadedWorld = loadScene world levelFirstScene
+      resetWorld =
+        loadedWorld
+          { worldPlayer =
+              (worldPlayer loadedWorld)
+                { playerPosition = zeroVector,
+                  score = 0
+                },
+            worldScore = 0,
+            worldRunStats = RunStats 0 0 0,
+            worldCurrentActivity = Nothing,
+            worldInputState = InputState [] [] [] (0, 0),
+            worldUiSelections = Map.empty,
+            worldActiveContacts = Map.empty,
+            gameMode = Playing,
+            menuSelection = 0
+          }
+      healedWorld =
+        changeComponentDataByEntity
+          resetWorld
+          (playerEntityId $ worldPlayer resetWorld)
+          HealthData
+          (\(HealthData _ total onDeathAction) -> HealthData total total onDeathAction)
+      weaponEntity = Entity 10 "PlayerWeapon"
+      weaponResetWorld =
+        setWeapon (autoPistolComponent weaponEntity 0.5) healedWorld
+      spawnEnemy currentWorld index =
+        let angle = fromIntegral index * 2 * pi / 200
+            radius = 220
+         in spawnVillager
+              currentWorld
+              (Vector2 (radius * cos angle) (radius * sin angle))
+   in foldl' spawnEnemy weaponResetWorld [0 .. 199]
+
+setWeapon :: Component -> World -> World
+setWeapon weapon world =
+  let weaponEntity = componentEntity weapon
+      entityData = EntityData weaponEntity [] [weapon]
+   in world
+        { worldEntityComponents = Map.insert weaponEntity entityData (worldEntityComponents world)
+        }
+
+openMainMenu :: World -> World
+openMainMenu world =
+  let loadedWorld = loadScene world levelFirstScene
+   in loadedWorld
+        { worldScore = 0,
+          worldRunStats = RunStats 0 0 0,
+          worldCurrentActivity = Just mainMenuActivity,
+          gameMode = CustomMenu,
+          menuSelection = 0
+        }
 
 pauseMenuActivity :: ActivityMenu
 pauseMenuActivity =
@@ -253,7 +341,11 @@ menuOverlay world
           title = translate (-230) 170 $ scale 0.35 0.35 $ color white $ text (menuTitle world $ gameMode world)
       pics <- sequence $ zipWith drawMenuItem [0 ..] entries
       let buttons = pictures pics
-          hint = translate (-300) (-245) $ scale 0.13 0.13 $ color white $ text (menuHint world $ gameMode world)
+          hintY =
+            case worldCurrentActivity world of
+              Just activity | activityMenuId activity == "gameOver" -> -320
+              _ -> -245
+          hint = translate (-300) hintY $ scale 0.13 0.13 $ color white $ text (menuHint world $ gameMode world)
       return $ scale uiScale uiScale $ pictures [background, title, buttons, hint]
   where
     drawMenuItem index (ActivityText label _) = do
@@ -322,4 +414,8 @@ menuHint _ MainMenuSettings = "Select a frame-rate limit"
 menuHint _ PauseSettings = "Select a frame-rate limit"
 menuHint _ LootboxMenu = "Choose one reward"
 menuHint _ Playing = ""
-menuHint _ CustomMenu = "custom menu"
+menuHint world CustomMenu =
+  case worldCurrentActivity world of
+    Just activity
+      | activityMenuId activity == "gameOver" -> "Enter to retry  |  Click to select"
+    _ -> "custom menu"
