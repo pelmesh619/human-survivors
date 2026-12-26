@@ -19,15 +19,24 @@ handleWorldEvent (CustomAction func) world = return $ func world
 handleWorldEvent (CustomActionIO func) world = func world
 handleWorldEvent (DestroyEntity entity) world = return $ removeEntity world entity
 handleWorldEvent (PlayerHit _) world =
-  return $
-    ( changeComponentDataByEntity
-        world
-        (playerEntityId $ worldPlayer world)
-        HealthData
-        (\(HealthData current total) -> HealthData (current - 1) total)
-    )
-      { worldScore = worldScore world + 1
-      }
+  let playerEntity = playerEntityId $ worldPlayer world
+   in case findComponentDataByEntity world playerEntity HealthData of
+        Just (HealthData current total onDeathAction)
+          | current > 0 ->
+              let appliedDamage = min 1 current
+                  damagedWorld =
+                    changeComponentDataByEntity
+                      world
+                      playerEntity
+                      HealthData
+                      (const $ HealthData (max 0 (current - 1)) total onDeathAction)
+                  stats = worldRunStats damagedWorld
+               in return $
+                    damagedWorld
+                      { worldRunStats =
+                          stats {runDamageTaken = runDamageTaken stats + appliedDamage}
+                      }
+        _ -> return world
 handleWorldEvent EmptyEvent world = return $ world
 
 findTransformByEntity :: World -> Entity -> Maybe Component
@@ -121,7 +130,8 @@ loadScene w scene =
         w
           { worldPlayer = (worldPlayer w) {playerPosition = zeroVector, playerEntityId = scenePlayerEntity scene},
             worldActiveCamera = sceneMainCameraEntity scene,
-            worldEntityComponents = Map.empty
+            worldEntityComponents = Map.empty,
+            worldActiveContacts = Map.empty
           }
    in (scenePostLoading scene) (addEntities newW (sceneEntities scene)) scene
 
@@ -169,7 +179,8 @@ initWorld player entities cameraEntity resolution lockFpsRef lockFpsRef2 renderF
         worldNotConfirmedVideoSettings = emptyVideoSettings,
         worldUiSelections = Map.empty,
         worldExitReason = NoWorldExit,
-        worldActiveContacts = Map.empty
+        worldActiveContacts = Map.empty,
+        worldRunStats = RunStats 0 0 0
       }
     entities
 
