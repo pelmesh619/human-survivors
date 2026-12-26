@@ -34,4 +34,4 @@ spritesRoot :: String
 spritesRoot = "assets"
 
 spriteList :: [String]
-spriteList = ["vampire", "villager", "camera"]
+spriteList = ["vampire", "villager", "camera", "bullet"]

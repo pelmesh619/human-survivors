@@ -55,7 +55,7 @@ shootBullet w bulletEntity shootVector =
     w
     [ transformComponent bulletEntity (playerPosition $ worldPlayer w) ((normalize shootVector) `mulVec` 600),
       limitedTimeComponent bulletEntity 10,
-      circleRenderComponent bulletEntity (\_ -> yellow) 10,
+      spriteRenderComponentWithPost bulletEntity "bullet" (rotate (-vecToAngle shootVector / pi * 180)),
       Component bulletEntity (ProjectileData 25) NoPicture componentNothingUpdate,
       circleColliderComponentWithTrigger True bulletEntity (CircleCollider 5 zeroVector)
     ]
